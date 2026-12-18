@@ -1,0 +1,26 @@
+{
+  "updatedAt": "2026-12-18T13:52:51+09:00",
+  "updatedLabel": "2026-12-18 13:52 KST",
+  "totalStocks": 2661,
+  "kospiCount": 907,
+  "kosdaqCount": 1754,
+  "fundamentalsCount": 1200,
+  "newsStockCount": 250,
+  "shardCount": 32,
+  "patternCounts": {
+    "bottom_support": 793,
+    "early_rebound": 863,
+    "pullback_shelf": 438,
+    "oversold_rsi": 118
+  },
+  "guruCounts": {
+    "graham": 334,
+    "lynch": 219,
+    "buffett": 67,
+    "oneil": 256,
+    "strong_buy": 379,
+    "buy_zone": 410,
+    "take_profit": 92
+  },
+  "elapsedSec": 59.3
+}
