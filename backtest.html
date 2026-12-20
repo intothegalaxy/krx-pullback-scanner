@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>11~12월 백테스트 성과 — KRX 눌림목 스캐너</title>
+  <title>전략 백테스트 리포트 — KRX 눌림목 스캐너</title>
   <meta
     name="description"
-    content="2026년 11월 1일부터 12월 18일까지 KRX 눌림목 및 거장(그레이엄·린치·버핏·오닐) 매매타점 전략별 가상 매수 수익률과 승률 분석"
+    content="원하는 시작일~종료일 기간 동안 코스피·코스닥 눌림목 및 거장(그레이엄·린치·버핏·오닐) 매매타점 전략별 가상 매수 수익률과 승률을 즉시 시뮬레이션"
   />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link
@@ -22,8 +22,8 @@
       <div class="brand">
         <div class="brand-mark brand-mark-bt" aria-hidden="true">BT</div>
         <div>
-          <h1>11~12월 전략 백테스트 리포트</h1>
-          <p class="subtitle">2026-11-01 ~ 2026-12-18 조건 일치 종목 가상 매수 수익·손실 종합 분석</p>
+          <h1>KRX 전략 백테스트 리포트</h1>
+          <p class="subtitle">원하는 기간의 조건 일치 종목 가상 매수 수익·손실 종합 분석 (최근 1년 데이터 지원)</p>
         </div>
       </div>
 
@@ -35,36 +35,62 @@
   </header>
 
   <main class="container">
-    <!-- Simulation Mode & Global Filter Bar -->
-    <section class="bt-control-card" aria-label="시뮬레이션 설정">
-      <div class="bt-control-group">
-        <span class="bt-ctrl-label">청산 · 평가 방식</span>
-        <div class="segmented bt-mode-seg" id="btModeSeg">
-          <button type="button" class="seg-btn active" data-mode="hold">
-            그대로 보유 (12/18 종가)
-          </button>
-          <button type="button" class="seg-btn" data-mode="plan">
-            타점 플랜 적용 (손절·1차 익절)
-          </button>
+    <!-- Custom Date Picker & Simulation Controls -->
+    <section class="bt-control-card" aria-label="백테스트 기간 및 설정">
+      <div class="bt-date-row">
+        <div class="bt-control-group">
+          <span class="bt-ctrl-label">백테스트 기간 선택 (시작일 ~ 종료일)</span>
+          <div class="bt-date-inputs">
+            <input type="date" id="btStartDate" class="bt-date-input" value="2026-11-01" min="2026-02-20" max="2026-12-18" />
+            <span class="bt-date-tilde">~</span>
+            <input type="date" id="btEndDate" class="bt-date-input" value="2026-12-18" min="2026-02-25" max="2026-12-18" />
+            <button type="button" id="btnRunBacktest" class="bt-run-btn">▶ 기간 백테스트 실행</button>
+          </div>
+        </div>
+
+        <div class="bt-control-group">
+          <span class="bt-ctrl-label">빠른 기간 선택</span>
+          <div class="bt-quick-ranges" id="btQuickRanges">
+            <button type="button" class="chip-link active" data-range="default">11/1 ~ 12/18 (기본)</button>
+            <button type="button" class="chip-link" data-range="1m">최근 1개월</button>
+            <button type="button" class="chip-link" data-range="3m">최근 3개월</button>
+            <button type="button" class="chip-link" data-range="6m">최근 6개월</button>
+            <button type="button" class="chip-link" data-range="h2">하반기 (7/1~)</button>
+          </div>
         </div>
       </div>
 
-      <div class="bt-control-group">
-        <span class="bt-ctrl-label">시장 구분</span>
-        <div class="segmented" id="btMarketSeg">
-          <button type="button" class="seg-btn active" data-market="ALL">전체</button>
-          <button type="button" class="seg-btn" data-market="KOSPI">KOSPI</button>
-          <button type="button" class="seg-btn" data-market="KOSDAQ">KOSDAQ</button>
+      <!-- Progress bar shown during custom client-side backtest -->
+      <div id="btProgressWrap" class="bt-progress-wrap hidden" role="status" aria-live="polite">
+        <div class="bt-progress-top">
+          <span id="btProgressText">전 종목 일봉 데이터 불러오는 중...</span>
+          <strong id="btProgressPct">0%</strong>
+        </div>
+        <div class="bt-progress-track">
+          <div id="btProgressFill" class="bt-progress-fill" style="width:0%"></div>
         </div>
       </div>
 
-      <div class="bt-control-group">
-        <span class="bt-ctrl-label">진입 시기</span>
-        <div class="segmented bt-period-seg" id="btPeriodSeg">
-          <button type="button" class="seg-btn active" data-period="all">전체 (11/1~12/17)</button>
-          <button type="button" class="seg-btn" data-period="nov1">11월 전반</button>
-          <button type="button" class="seg-btn" data-period="nov2">11월 후반</button>
-          <button type="button" class="seg-btn" data-period="dec">12월 진입</button>
+      <div class="bt-filter-row">
+        <div class="bt-control-group">
+          <span class="bt-ctrl-label">청산 · 평가 방식</span>
+          <div class="segmented bt-mode-seg" id="btModeSeg">
+            <button type="button" class="seg-btn active" data-mode="hold">
+              그대로 보유 (종료일 종가)
+            </button>
+            <button type="button" class="seg-btn" data-mode="plan">
+              타점 플랜 적용 (손절·1차 익절)
+            </button>
+          </div>
+        </div>
+
+        <div class="bt-control-group">
+          <span class="bt-ctrl-label">시장 구분</span>
+          <div class="segmented" id="btMarketSeg">
+            <button type="button" class="seg-btn active" data-market="ALL">전체</button>
+            <button type="button" class="seg-btn" data-market="KOSPI">KOSPI</button>
+            <button type="button" class="seg-btn" data-market="KOSDAQ">KOSDAQ</button>
+          </div>
         </div>
       </div>
     </section>
@@ -103,7 +129,7 @@
             (가상 손익은 종목당 100만 원 균등 투자 기준)
           </p>
         </div>
-        <span class="bt-mode-pill" id="btModeDesc">평가 기준: 최초 조건 일치일 종가 매수 → 2026-12-18 종가 평가</span>
+        <span class="bt-mode-pill" id="btModeDesc">평가 기준 로딩 중...</span>
       </div>
 
       <div class="table-scroll">
@@ -175,7 +201,7 @@
               <th>종목</th>
               <th class="num">최초 진입일</th>
               <th class="num">진입가 (종가)</th>
-              <th class="num" id="thExitPrice">12/18 종가</th>
+              <th class="num" id="thExitPrice">종료일 종가</th>
               <th class="num">수익률</th>
               <th class="num">100만 투자 손익</th>
               <th class="num">결과 상태</th>
@@ -204,9 +230,9 @@
     <footer class="disclaimer">
       <p>
         <strong>백테스트 산출 기준 및 유의사항:</strong>
-        ① 2026-11-01 ~ 2026-12-17 기간 중 각 전략 조건을 <strong>최초로 충족한 거래일의 종가</strong>로 매수해 <strong>2026-12-18 종가</strong>까지 평가했습니다(중복 매수 제외, 스팩·우선주·거래정지 제외).
-        ② 차트 지표(52주 고저, 지지선, 이동평균, RSI, 손절선, 1차 익절가)는 모두 해당 진입일 시점까지의 데이터만 사용해 미래 참조 편향을 제거했습니다.
-        ③ 그레이엄·린치·버핏 재무지표는 최근 공시 재무제표에 <strong>진입 당일 주가 기준 PER·PBR·안전마진</strong>을 적용했으며, 오닐 전략 백테스트는 일별 수급 이력 대신 당일 <strong>거래량 1.2배 이상 유입</strong> 조건을 사용했습니다.
+        ① 선택한 시작일~종료일 구간에서 각 전략 조건을 <strong>최초로 충족한 거래일의 종가</strong>로 매수해 <strong>종료일 종가</strong>까지 평가합니다(중복 매수 제외, 스팩·우선주·거래정지 제외).
+        ② 차트 지표(고저·지지선·이동평균·RSI·손절선·1차 익절가)는 해당 진입일 시점까지의 데이터만 사용해 미래 참조 편향을 제거했습니다(지표 계산을 위해 최소 40거래일 이전 일봉이 필요하므로 최근 1년 중 앞 2개월은 워밍업 구간입니다).
+        ③ 그레이엄·린치·버핏 재무지표는 최근 공시 재무제표에 <strong>진입 당일 주가 기준 PER·PBR·안전마진</strong>을 적용했으며, 오닐 전략 백테스트는 일별 수급 이력 대신 당일 <strong>거래량 1.2배 이상 유입</strong> 조건을 사용합니다.
         ④ 매매 수수료·증권거래세·슬리피지는 미반영되었으며, 과거 시뮬레이션 성과는 미래 수익을 보장하지 않습니다.
       </p>
     </footer>
