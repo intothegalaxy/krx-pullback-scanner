@@ -13,9 +13,9 @@
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
   />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261223" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=20261223" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -44,7 +44,11 @@
         <div class="meta-pill" id="metaBadge" title="최근 데이터 갱신 시각">
           데이터 로딩 중...
         </div>
-        <a href="./backtest.html" class="nav-cta-btn">📊 기간별 백테스트 성과 →</a>
+        <nav class="top-nav" aria-label="페이지 이동">
+          <a href="./index.html" class="nav-pill active">🔍 매수 스캐너</a>
+          <a href="./sell.html" class="nav-pill">🔔 매도 진단</a>
+          <a href="./backtest.html" class="nav-pill">📊 백테스트</a>
+        </nav>
       </div>
     </div>
   </header>

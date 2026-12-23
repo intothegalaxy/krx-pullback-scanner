@@ -571,7 +571,7 @@
   async function ensureAllDataLoaded() {
     if (!state.cachedStocks) {
       setProgress(true, "전 종목 마스터·재무 데이터 로딩 중...", 5);
-      const res = await fetch("./data/stocks.json");
+      const res = await fetch(`./data/stocks.json?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) throw new Error("stocks.json 로드 실패");
       state.cachedStocks = await res.json();
     }
@@ -580,12 +580,13 @@
       const candlesMap = new Map();
       const batchSize = 6;
       let loaded = 0;
+      const cacheTag = Date.now();
       for (let i = 0; i < SHARD_COUNT; i += batchSize) {
         const batch = [];
         for (let j = i; j < Math.min(SHARD_COUNT, i + batchSize); j++) {
           const name = String(j).padStart(2, "0");
           batch.push(
-            fetch(`./data/charts/shard_${name}.json`)
+            fetch(`./data/charts/shard_${name}.json?t=${cacheTag}`, { cache: "no-store" })
               .then((r) => {
                 if (!r.ok) throw new Error(`shard_${name} HTTP ${r.status}`);
                 return r.json();
@@ -808,7 +809,7 @@
   async function init() {
     bindControls();
     try {
-      const res = await fetch("./data/backtest.json");
+      const res = await fetch(`./data/backtest.json?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) {
         throw new Error(
           "backtest.json을 불러올 수 없습니다. scripts/backtest_krx.py를 실행해 데이터를 생성하세요."

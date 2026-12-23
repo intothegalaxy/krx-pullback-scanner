@@ -260,10 +260,11 @@
   async function init() {
     bindControls();
     try {
+      const t = Date.now();
       const [metaRes, stocksRes, newsRes] = await Promise.all([
-        fetch("./data/meta.json"),
-        fetch("./data/stocks.json"),
-        fetch("./data/news.json"),
+        fetch(`./data/meta.json?t=${t}`, { cache: "no-store" }),
+        fetch(`./data/stocks.json?t=${t}`, { cache: "no-store" }),
+        fetch(`./data/news.json?t=${t}`, { cache: "no-store" }),
       ]);
       if (!metaRes.ok || !stocksRes.ok) {
         throw new Error(
