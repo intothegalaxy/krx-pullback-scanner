@@ -827,6 +827,11 @@
       $("btStartDate").value = formatYmd(data.meta.startYmd);
       $("btEndDate").value = maxDate;
 
+      const endShort = maxDate.slice(5).replace("-", "/");
+      const startShort = formatYmd(data.meta.startYmd).slice(5).replace("-", "/");
+      const defBtn = $("btnRangeDefault");
+      if (defBtn) defBtn.textContent = `${startShort} ~ ${endShort} (기본)`;
+
       updateHeaderMeta();
       recomputeAndRender();
     } catch (err) {

@@ -610,9 +610,23 @@ def run_backtest(data_dir: Path, start_ymd: int, end_ymd: int) -> None:
 
     # Load all chart shards once
     candles_by_code: dict[str, list[list[int]]] = {}
+    max_candle_ymd = 0
     for shard_path in sorted((data_dir / "charts").glob("shard_*.json")):
         shard = json.loads(shard_path.read_text(encoding="utf-8"))
         candles_by_code.update(shard)
+        for arr in shard.values():
+            if arr and arr[-1][0] > max_candle_ymd:
+                max_candle_ymd = arr[-1][0]
+
+    # Auto-resolve end_ymd=0 to latest completed trading day (yesterday if intraday KST)
+    now_kst = dt.datetime.now(KST)
+    if end_ymd <= 0:
+        today_ymd = int(now_kst.strftime("%Y%m%d"))
+        yesterday_ymd = int((now_kst - dt.timedelta(days=1)).strftime("%Y%m%d"))
+        if now_kst.hour < 16 and max_candle_ymd >= today_ymd:
+            end_ymd = yesterday_ymd
+        else:
+            end_ymd = max_candle_ymd or yesterday_ymd
 
     trades_by_strat: dict[str, list[dict[str, Any]]] = {s["id"]: [] for s in STRATEGIES}
     actual_end_ymd = 0
@@ -758,8 +772,8 @@ def main() -> None:
     parser.add_argument(
         "--end",
         type=int,
-        default=20261218,
-        help="End evaluation date YYYYMMDD (default: 20261218)",
+        default=0,
+        help="End evaluation date YYYYMMDD (0 = latest completed trading day)",
     )
     args = parser.parse_args()
     run_backtest(Path(args.data_dir), args.start, args.end)

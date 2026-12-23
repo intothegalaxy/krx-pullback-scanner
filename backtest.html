@@ -41,9 +41,9 @@
         <div class="bt-control-group">
           <span class="bt-ctrl-label">백테스트 기간 선택 (시작일 ~ 종료일)</span>
           <div class="bt-date-inputs">
-            <input type="date" id="btStartDate" class="bt-date-input" value="2026-11-01" min="2026-02-20" max="2026-12-18" />
+            <input type="date" id="btStartDate" class="bt-date-input" value="2026-11-01" />
             <span class="bt-date-tilde">~</span>
-            <input type="date" id="btEndDate" class="bt-date-input" value="2026-12-18" min="2026-02-25" max="2026-12-18" />
+            <input type="date" id="btEndDate" class="bt-date-input" value="" />
             <button type="button" id="btnRunBacktest" class="bt-run-btn">▶ 기간 백테스트 실행</button>
           </div>
         </div>
@@ -51,7 +51,7 @@
         <div class="bt-control-group">
           <span class="bt-ctrl-label">빠른 기간 선택</span>
           <div class="bt-quick-ranges" id="btQuickRanges">
-            <button type="button" class="chip-link active" data-range="default">11/1 ~ 12/18 (기본)</button>
+            <button type="button" id="btnRangeDefault" class="chip-link active" data-range="default">11/1 ~ 최신 (기본)</button>
             <button type="button" class="chip-link" data-range="1m">최근 1개월</button>
             <button type="button" class="chip-link" data-range="3m">최근 3개월</button>
             <button type="button" class="chip-link" data-range="6m">최근 6개월</button>

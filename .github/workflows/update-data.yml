@@ -24,8 +24,8 @@ jobs:
       - name: Scan all KOSPI & KOSDAQ stocks
         run: python3 scripts/scan_krx.py --workers 24 --news-limit 250
 
-      - name: Recompute Nov-Dec strategy backtest
-        run: python3 scripts/backtest_krx.py --start 20261101 --end 20261218
+      - name: Recompute strategy backtest through latest trading day
+        run: python3 scripts/backtest_krx.py --start 20261101 --end 0
 
       - name: Commit updated JSON datasets
         run: |
