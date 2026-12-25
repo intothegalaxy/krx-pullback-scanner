@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-24T23:52:06+09:00",
-  "updatedLabel": "2026-12-24 23:52 KST",
+  "updatedAt": "2026-12-25T23:48:35+09:00",
+  "updatedLabel": "2026-12-25 23:48 KST",
   "totalStocks": 2662,
   "kospiCount": 907,
   "kosdaqCount": 1755,
@@ -22,5 +22,5 @@
     "buy_zone": 408,
     "take_profit": 109
   },
-  "elapsedSec": 138.4
+  "elapsedSec": 154.2
 }
