@@ -509,12 +509,47 @@ def analyze_stock(
     }
 
 
-def fetch_fundamentals(code: str) -> dict[str, Any]:
+def calc_streak(vals_newest_first: list[int]) -> int:
+    """Positive = consecutive net buy days; negative = consecutive net sell days."""
+    if not vals_newest_first or vals_newest_first[0] == 0:
+        return 0
+    sign = 1 if vals_newest_first[0] > 0 else -1
+    streak = 0
+    for v in vals_newest_first:
+        if (sign > 0 and v > 0) or (sign < 0 and v < 0):
+            streak += 1
+        else:
+            break
+    return sign * streak
+
+
+def calc_dual_streak(f_newest: list[int], i_newest: list[int]) -> int:
+    """Positive = consecutive days BOTH foreign & inst net bought; negative = both sold."""
+    if not f_newest or not i_newest:
+        return 0
+    if f_newest[0] > 0 and i_newest[0] > 0:
+        sign = 1
+    elif f_newest[0] < 0 and i_newest[0] < 0:
+        sign = -1
+    else:
+        return 0
+    streak = 0
+    for fv, iv in zip(f_newest, i_newest):
+        if (sign > 0 and fv > 0 and iv > 0) or (sign < 0 and fv < 0 and iv < 0):
+            streak += 1
+        else:
+            break
+    return sign * streak
+
+
+def fetch_fundamentals(code: str) -> tuple[dict[str, Any], list[list[Any]]]:
     """
-    Fetch real valuation, annual financial ratios, and 5-day foreign/inst flows
-    from Naver Finance integration + annual finance APIs.
+    Fetch real valuation, annual financial ratios, and 20-day investor flow
+    history (total volume, foreign, institutional, individual) from Naver Finance.
+    Returns (fundamentals_dict, chronological_flow_rows).
     """
     out: dict[str, Any] = {}
+    flow_rows: list[list[Any]] = []
 
     # 1. Integration endpoint: PER/PBR/EPS/BPS/Dividend/Foreigner/5d flows
     try:
@@ -548,7 +583,52 @@ def fetch_fundamentals(code: str) -> dict[str, Any]:
     except Exception:  # noqa: BLE001
         pass
 
-    # 2. Annual finance endpoint: ROE, OPM, Debt Ratio, Quick Ratio, Growth
+    # 2. 20-day investor trend endpoint: total vol, foreign, institution, individual
+    try:
+        trend = json.loads(
+            http_get(
+                f"https://m.stock.naver.com/api/stock/{code}/trend?pageSize=20",
+                timeout=8.0,
+                retries=2,
+            ).decode("utf-8")
+        )
+        if isinstance(trend, list) and trend:
+            parsed_newest: list[list[Any]] = []
+            for d in trend[:20]:
+                if not isinstance(d, dict):
+                    continue
+                biz = safe_int(d.get("bizdate"))
+                if biz <= 0:
+                    continue
+                tot_vol = safe_int(d.get("accumulatedTradingVolume"))
+                f_qty = safe_int(d.get("foreignerPureBuyQuant"))
+                i_qty = safe_int(d.get("organPureBuyQuant"))
+                ind_qty = safe_int(d.get("individualPureBuyQuant"))
+                cp = safe_int(d.get("closePrice"))
+                f_hold = parse_opt_float(d.get("foreignerHoldRatio"))
+                parsed_newest.append(
+                    [biz, tot_vol, f_qty, i_qty, ind_qty, cp, round(f_hold, 2) if f_hold is not None else None]
+                )
+            if parsed_newest:
+                f_list = [r[2] for r in parsed_newest]
+                i_list = [r[3] for r in parsed_newest]
+                out["foreignNet5d"] = sum(f_list[:5])
+                out["instNet5d"] = sum(i_list[:5])
+                out["foreignNet20d"] = sum(f_list)
+                out["instNet20d"] = sum(i_list)
+                out["fStreak"] = calc_streak(f_list)
+                out["iStreak"] = calc_streak(i_list)
+                out["dualStreak"] = calc_dual_streak(f_list, i_list)
+                out["fAmt5dEok"] = round(sum(r[2] * r[5] for r in parsed_newest[:5]) / 1e8, 2)
+                out["iAmt5dEok"] = round(sum(r[3] * r[5] for r in parsed_newest[:5]) / 1e8, 2)
+                out["fAmt20dEok"] = round(sum(r[2] * r[5] for r in parsed_newest) / 1e8, 2)
+                out["iAmt20dEok"] = round(sum(r[3] * r[5] for r in parsed_newest) / 1e8, 2)
+                # Store chronological (oldest -> newest) for charting
+                flow_rows = list(reversed(parsed_newest))
+    except Exception:  # noqa: BLE001
+        pass
+
+    # 3. Annual finance endpoint: ROE, OPM, Debt Ratio, Quick Ratio, Growth
     try:
         fin = json.loads(
             http_get(
@@ -629,7 +709,7 @@ def fetch_fundamentals(code: str) -> dict[str, Any]:
     except Exception:  # noqa: BLE001
         pass
 
-    return out
+    return out, flow_rows
 
 
 def enrich_guru_and_targets(stock: dict[str, Any], fund: dict[str, Any] | None) -> None:
@@ -852,6 +932,24 @@ def enrich_guru_and_targets(stock: dict[str, Any], fund: dict[str, Any] | None) 
         "bothBuying": both_buying,
     } if f else None
 
+    stock["flow"] = (
+        {
+            "fStreak": f.get("fStreak", 0),
+            "iStreak": f.get("iStreak", 0),
+            "dualStreak": f.get("dualStreak", 0),
+            "fNet5d": foreign_net_5d,
+            "iNet5d": inst_net_5d,
+            "fNet20d": f.get("foreignNet20d"),
+            "iNet20d": f.get("instNet20d"),
+            "fAmt5d": f.get("fAmt5dEok"),
+            "iAmt5d": f.get("iAmt5dEok"),
+            "fAmt20d": f.get("fAmt20dEok"),
+            "iAmt20d": f.get("iAmt20dEok"),
+        }
+        if f and ("fStreak" in f or foreign_net_5d is not None)
+        else None
+    )
+
     stock["guruTags"] = guru_tags
     stock["guruCount"] = len(guru_tags)
     stock["action"] = {
@@ -1001,11 +1099,12 @@ def run_scan(
         seen_fund.add(s["code"])
 
     print(
-        f"[3/5] Fetching fundamentals & flows for {len(fund_targets)} stocks "
+        f"[3/5] Fetching fundamentals & 20-day investor flows for {len(fund_targets)} stocks "
         f"(Graham/Lynch/Buffett/O'Neil)..."
     )
     t2 = time.time()
     fund_map: dict[str, dict[str, Any]] = {}
+    flows_map: dict[str, list[list[Any]]] = {}
     fund_done = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(28, workers + 4)) as ex:
         fut_map = {ex.submit(fetch_fundamentals, code): code for code in fund_targets}
@@ -1013,12 +1112,15 @@ def run_scan(
             code = fut_map[fut]
             fund_done += 1
             try:
-                fund_map[code] = fut.result()
+                f_dict, f_rows = fut.result()
+                fund_map[code] = f_dict
+                if f_rows:
+                    flows_map[code] = f_rows
             except Exception:  # noqa: BLE001
                 fund_map[code] = {}
             if fund_done % 300 == 0 or fund_done == len(fund_targets):
                 print(
-                    f"      Fundamentals: {fund_done}/{len(fund_targets)} ({time.time() - t2:.1f}s)"
+                    f"      Fundamentals & flows: {fund_done}/{len(fund_targets)} ({time.time() - t2:.1f}s)"
                 )
 
     for s in analyzed:
@@ -1074,6 +1176,9 @@ def run_scan(
     with (out_dir / "news.json").open("w", encoding="utf-8") as f:
         json.dump(news_map, f, ensure_ascii=False, separators=(",", ":"))
 
+    with (out_dir / "flows.json").open("w", encoding="utf-8") as f:
+        json.dump(flows_map, f, ensure_ascii=False, separators=(",", ":"))
+
     with (out_dir / "stocks.json").open("w", encoding="utf-8") as f:
         json.dump(analyzed, f, ensure_ascii=False, separators=(",", ":"))
 
@@ -1096,6 +1201,17 @@ def run_scan(
         "buy_zone": sum(1 for s in active_clean if s["action"]["signal"] == "buy_zone"),
         "take_profit": sum(1 for s in active_clean if s["action"]["signal"] == "take_profit"),
     }
+    flow_counts = {
+        "foreign3d": sum(1 for s in active_clean if s.get("flow") and s["flow"].get("fStreak", 0) >= 3),
+        "inst3d": sum(1 for s in active_clean if s.get("flow") and s["flow"].get("iStreak", 0) >= 3),
+        "dual3d": sum(1 for s in active_clean if s.get("flow") and s["flow"].get("dualStreak", 0) >= 3),
+        "streak5d": sum(
+            1
+            for s in active_clean
+            if s.get("flow")
+            and (s["flow"].get("fStreak", 0) >= 5 or s["flow"].get("iStreak", 0) >= 5)
+        ),
+    }
     meta = {
         "updatedAt": now_kst.isoformat(timespec="seconds"),
         "updatedLabel": now_kst.strftime("%Y-%m-%d %H:%M KST"),
@@ -1103,10 +1219,12 @@ def run_scan(
         "kospiCount": sum(1 for s in analyzed if s["market"] == "KOSPI"),
         "kosdaqCount": sum(1 for s in analyzed if s["market"] == "KOSDAQ"),
         "fundamentalsCount": len(fund_map),
+        "flowsCount": len(flows_map),
         "newsStockCount": len(news_map),
         "shardCount": SHARD_COUNT,
         "patternCounts": pattern_counts,
         "guruCounts": guru_counts,
+        "flowCounts": flow_counts,
         "elapsedSec": round(time.time() - t0, 1),
     }
     with (out_dir / "meta.json").open("w", encoding="utf-8") as f:

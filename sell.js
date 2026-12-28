@@ -266,27 +266,42 @@
       detail: c5Detail,
     });
 
-    // Check 6: Institutional / Foreign Smart Money Distribution
+    // Check 6: Institutional / Foreign Smart Money Distribution (with consecutive streaks)
     let c6Status = "ok";
     let c6Detail = "";
+    const fl = stock.flow || {};
+    const fStr = fl.fStreak || 0;
+    const iStr = fl.iStreak || 0;
+    const dStr = fl.dualStreak || 0;
     const dualSell =
-      f.foreignNet5d != null && f.instNet5d != null && f.foreignNet5d < 0 && f.instNet5d < 0;
-    if (dualSell && ((dMa20 != null && dMa20 < 0) || stock.volRatio >= 1.3)) {
+      dStr <= -2 ||
+      (f.foreignNet5d != null && f.instNet5d != null && f.foreignNet5d < 0 && f.instNet5d < 0);
+    const amtTxt =
+      fl.fAmt5d != null && fl.iAmt5d != null
+        ? ` (5일 외인 ${fl.fAmt5d >= 0 ? "+" : ""}${fl.fAmt5d}억 · 기관 ${fl.iAmt5d >= 0 ? "+" : ""}${fl.iAmt5d}억)`
+        : "";
+    if (dStr <= -3 || (dualSell && ((dMa20 != null && dMa20 < 0) || stock.volRatio >= 1.3))) {
       c6Status = "sell";
       sellScore += 18;
-      c6Detail = "최근 5거래일 외국인·기관 동반 순매도 + 약세/거래량 분산";
-    } else if (dualSell) {
+      c6Detail =
+        dStr <= -3
+          ? `외국인·기관 ${Math.abs(dStr)}일 연속 동반 순매도${amtTxt}`
+          : `최근 5일 외국인·기관 동반 순매도 + 약세/분산${amtTxt}`;
+    } else if (dualSell || fStr <= -4 || iStr <= -4) {
       c6Status = "warn";
       sellScore += 9;
-      c6Detail = "최근 5거래일 외국인·기관 동반 순매도(차익실현 수급 유출)";
-    } else if (f.bothBuying) {
-      c6Detail = "최근 5거래일 외국인·기관 쌍끌이 순매수 — 수급 양호";
+      c6Detail = `수급 유출 주의 — 외인 ${fStr >= 0 ? `${fStr}일 매수` : `${Math.abs(fStr)}일 연속매도`} · 기관 ${iStr >= 0 ? `${iStr}일 매수` : `${Math.abs(iStr)}일 연속매도`}${amtTxt}`;
+    } else if (dStr >= 3 || f.bothBuying) {
+      c6Detail =
+        dStr >= 3
+          ? `외국인·기관 ${dStr}일 연속 쌍끌이 순매수${amtTxt} — 수급 매우 양호`
+          : `최근 5일 외국인·기관 쌍끌이 순매수${amtTxt} — 수급 양호`;
     } else if (f.foreignNet5d != null || f.instNet5d != null) {
-      const fTxt = f.foreignNet5d > 0 ? "외인 순매수" : "외인 순매도";
-      const iTxt = f.instNet5d > 0 ? "기관 순매수" : "기관 순매도";
-      c6Detail = `5일 수급 혼조 (${fTxt} · ${iTxt})`;
+      const fTxt = fStr >= 3 ? `외인 ${fStr}일 연속매수` : f.foreignNet5d > 0 ? "외인 순매수" : "외인 순매도";
+      const iTxt = iStr >= 3 ? `기관 ${iStr}일 연속매수` : f.instNet5d > 0 ? "기관 순매수" : "기관 순매도";
+      c6Detail = `5일 수급 혼조 (${fTxt} · ${iTxt})${amtTxt}`;
     } else {
-      c6Detail = "5일 수급 데이터 미수집 종목 (네이버 증권 수급 확인 권장)";
+      c6Detail = "수급 데이터 미수집 종목 (네이버 증권 수급 확인 권장)";
     }
     checks.push({
       id: "flow",

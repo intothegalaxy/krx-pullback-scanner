@@ -157,7 +157,60 @@
       tag: null,
       guru: null,
       signal: "take_profit",
+      flowRule: null,
       sort: "change_desc",
+    },
+    foreign_3d: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: null,
+      guru: null,
+      signal: null,
+      flowRule: "foreign_3d",
+      sort: "fstreak_desc",
+    },
+    inst_3d: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: null,
+      guru: null,
+      signal: null,
+      flowRule: "inst_3d",
+      sort: "istreak_desc",
+    },
+    dual_3d: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: null,
+      guru: null,
+      signal: null,
+      flowRule: "dual_3d",
+      sort: "flow5d_desc",
+    },
+    streak_5d: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: null,
+      guru: null,
+      signal: null,
+      flowRule: "streak_5d",
+      sort: "flow5d_desc",
     },
     all: {
       market: "ALL",
@@ -169,6 +222,7 @@
       tag: null,
       guru: null,
       signal: null,
+      flowRule: null,
       sort: "score_desc",
     },
   };
@@ -178,6 +232,7 @@
     stocks: [],
     stockByCode: new Map(),
     newsMap: {},
+    flowsMap: {},
     shardCache: new Map(),
     filtered: [],
     page: 1,
@@ -186,6 +241,7 @@
     requiredTag: null,
     requiredGuru: null,
     requiredSignal: null,
+    requiredFlow: null,
     market: "ALL",
     search: "",
     minDrawdown: 35,
@@ -204,6 +260,7 @@
     showMa20: true,
     showMa60: true,
     showMa120: false,
+    flowTab: "daily",
   };
 
   let chartInstance = null;
@@ -261,10 +318,11 @@
     bindControls();
     try {
       const t = Date.now();
-      const [metaRes, stocksRes, newsRes] = await Promise.all([
+      const [metaRes, stocksRes, newsRes, flowsRes] = await Promise.all([
         fetch(`./data/meta.json?t=${t}`, { cache: "no-store" }),
         fetch(`./data/stocks.json?t=${t}`, { cache: "no-store" }),
         fetch(`./data/news.json?t=${t}`, { cache: "no-store" }),
+        fetch(`./data/flows.json?t=${t}`, { cache: "no-store" }),
       ]);
       if (!metaRes.ok || !stocksRes.ok) {
         throw new Error(
@@ -274,6 +332,7 @@
       state.meta = await metaRes.json();
       state.stocks = await stocksRes.json();
       state.newsMap = newsRes.ok ? await newsRes.json() : {};
+      state.flowsMap = flowsRes.ok ? await flowsRes.json() : {};
 
       state.stockByCode.clear();
       for (const s of state.stocks) {
@@ -363,6 +422,7 @@
         state.requiredTag = null;
         state.requiredGuru = null;
         state.requiredSignal = null;
+        state.requiredFlow = null;
         state.page = 1;
         syncControlsFromState();
         applyFiltersAndRender();
@@ -456,6 +516,22 @@
         }
       });
     }
+
+    // Flow chart tabs (daily / volume / cum)
+    const flowTabsEl = $("flowChartTabs");
+    if (flowTabsEl) {
+      flowTabsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".mini-btn");
+        if (!btn) return;
+        state.flowTab = btn.dataset.ftab;
+        flowTabsEl.querySelectorAll(".mini-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        if (state.selectedCode) {
+          renderFlowSection(state.stockByCode.get(state.selectedCode));
+        }
+      });
+    }
   }
 
   function applyPreset(presetKey) {
@@ -468,9 +544,10 @@
     state.minAvgTv = p.minAvgTv;
     state.minMcap = p.minMcap;
     state.maxRsi = p.maxRsi;
-    state.requiredTag = p.tag;
-    state.requiredGuru = p.guru;
-    state.requiredSignal = p.signal;
+    state.requiredTag = p.tag || null;
+    state.requiredGuru = p.guru || null;
+    state.requiredSignal = p.signal || null;
+    state.requiredFlow = p.flowRule || null;
     state.sort = p.sort;
     state.page = 1;
     syncControlsFromState();
@@ -546,6 +623,20 @@
       ) {
         return false;
       }
+      if (state.requiredFlow) {
+        const fl = s.flow;
+        if (!fl) return false;
+        if (state.requiredFlow === "foreign_3d" && (fl.fStreak || 0) < 3) return false;
+        if (state.requiredFlow === "inst_3d" && (fl.iStreak || 0) < 3) return false;
+        if (state.requiredFlow === "dual_3d" && (fl.dualStreak || 0) < 3) return false;
+        if (
+          state.requiredFlow === "streak_5d" &&
+          (fl.fStreak || 0) < 5 &&
+          (fl.iStreak || 0) < 5
+        ) {
+          return false;
+        }
+      }
 
       if (state.minDrawdown > 0 && s.drawdownPct > -state.minDrawdown) return false;
       if (state.maxFromLow < 200 && s.fromLowPct > state.maxFromLow) return false;
@@ -576,6 +667,23 @@
           return (
             ((b.fund && b.fund.roe) ?? -9999) - ((a.fund && a.fund.roe) ?? -9999)
           );
+        case "fstreak_desc":
+          return (
+            ((b.flow && b.flow.fStreak) ?? -99) - ((a.flow && a.flow.fStreak) ?? -99) ||
+            ((b.flow && b.flow.fAmt5d) ?? -9999) - ((a.flow && a.flow.fAmt5d) ?? -9999)
+          );
+        case "istreak_desc":
+          return (
+            ((b.flow && b.flow.iStreak) ?? -99) - ((a.flow && a.flow.iStreak) ?? -99) ||
+            ((b.flow && b.flow.iAmt5d) ?? -9999) - ((a.flow && a.flow.iAmt5d) ?? -9999)
+          );
+        case "flow5d_desc": {
+          const ba = b.flow ? (b.flow.fAmt5d || 0) + (b.flow.iAmt5d || 0) : -99999;
+          const aa = a.flow ? (a.flow.fAmt5d || 0) + (a.flow.iAmt5d || 0) : -99999;
+          return ba - aa;
+        }
+        case "volratio_desc":
+          return (b.volRatio || 0) - (a.volRatio || 0);
         case "drawdown_asc":
           return a.drawdownPct - b.drawdownPct;
         case "fromlow_asc":
@@ -673,16 +781,28 @@
           Math.min(100, ((s.supHigh - s.low52w) / span) * 100)
         );
 
+        const fl = s.flow;
+        let flowBadgeHtml = "";
+        if (fl) {
+          if (fl.dualStreak >= 3) {
+            flowBadgeHtml = `<span class="flow-badge fb-dual">쌍끌이 ${fl.dualStreak}일</span>`;
+          } else if (fl.fStreak >= 3) {
+            flowBadgeHtml = `<span class="flow-badge fb-buy">외인 ${fl.fStreak}일↑</span>`;
+          } else if (fl.iStreak >= 3) {
+            flowBadgeHtml = `<span class="flow-badge fb-buy">기관 ${fl.iStreak}일↑</span>`;
+          }
+        }
         const guruHtml = (s.guruTags || [])
           .slice(0, 2)
           .map((g) => `<span class="guru-mini">${GURU_META[g]?.short || g}</span>`)
           .join("");
         const pat = PATTERN_META[s.pattern] || PATTERN_META.other;
         const badgeHtml =
-          guruHtml ||
-          (s.pattern !== "other"
-            ? `<span class="pattern-mini ${pat.cls}">${pat.label}</span>`
-            : "");
+          flowBadgeHtml +
+          (guruHtml ||
+            (s.pattern !== "other"
+              ? `<span class="pattern-mini ${pat.cls}">${pat.label}</span>`
+              : ""));
 
         const rrText = act.rrRatio != null ? `손익비 1:${act.rrRatio.toFixed(1)}` : "";
 
@@ -779,6 +899,9 @@
     // Render Action Plan (Buy / Stop / Target 1 / Target 2)
     renderActionPlan(stock);
 
+    // Render Investor Flow & Volume Section
+    renderFlowSection(stock);
+
     // Render 4-Guru Scorecard
     renderGuruScorecard(stock);
 
@@ -860,6 +983,263 @@
     $("dTarget2Sub").textContent = a.fairValue
       ? `현재가 대비 ${fmtPct(t2Pct, true)} · 추정 적정가 ${fmtWon(a.fairValue)}`
       : `현재가 대비 ${fmtPct(t2Pct, true)} (중기 추세 익절)`;
+  }
+
+  function fmtSignedQty(q) {
+    if (q == null || Number.isNaN(q)) return "-";
+    const sign = q > 0 ? "+" : "";
+    return `${sign}${Math.round(q).toLocaleString("ko-KR")}`;
+  }
+
+  function fmtSignedEok(v) {
+    if (v == null || Number.isNaN(v)) return "-";
+    const sign = v > 0 ? "+" : "";
+    return `${sign}${Number(v).toFixed(1)}억`;
+  }
+
+  function streakBadgeHtml(streak, prefix) {
+    if (!streak) return `<span class="pattern-mini">연속 없음</span>`;
+    if (streak > 0) {
+      return `<span class="flow-badge fb-buy">${prefix} ${streak}일 연속순매수</span>`;
+    }
+    return `<span class="flow-badge fb-sell">${prefix} ${Math.abs(streak)}일 연속순매도</span>`;
+  }
+
+  function renderFlowSection(s) {
+    const fl = s.flow;
+    const rows = state.flowsMap[s.code];
+    const kpiEl = $("dFlowKpis");
+    const chartEl = $("dFlowChart");
+    const hoverEl = $("dFlowHover");
+    const tbodyEl = $("dFlowTableBody");
+    const subEl = $("dFlowSub");
+
+    if (!fl && (!rows || !rows.length)) {
+      subEl.textContent = "수급 데이터 미수집 종목 (상위 1,200개 대상)";
+      kpiEl.innerHTML = "";
+      hoverEl.textContent = "이 종목은 사전 수집 대상 외 종목입니다. 아래 네이버 증권 버튼에서 투자자별 매매동향을 확인하세요.";
+      chartEl.innerHTML = `<div class="chart-loading" style="position:static;height:100%;">수급 데이터 없음</div>`;
+      tbodyEl.innerHTML = `<tr><td colspan="7" class="empty-cell" style="padding:16px !important;">수급 데이터 없음</td></tr>`;
+      return;
+    }
+
+    const fStr = fl?.fStreak || 0;
+    const iStr = fl?.iStreak || 0;
+    const dStr = fl?.dualStreak || 0;
+    const sum5dEok =
+      fl && fl.fAmt5d != null && fl.iAmt5d != null
+        ? Math.round((fl.fAmt5d + fl.iAmt5d) * 10) / 10
+        : null;
+
+    subEl.textContent =
+      rows && rows.length
+        ? `최근 ${rows.length}거래일 (${formatYmd(rows[0][0]).slice(5)} ~ ${formatYmd(rows[rows.length - 1][0]).slice(5)})`
+        : "최근 5~20거래일 수급 요약";
+
+    const latestRow = rows && rows.length ? rows[rows.length - 1] : null;
+    const latestVol = latestRow ? latestRow[1] : null;
+
+    kpiEl.innerHTML = `
+      <div class="flow-kpi-box">
+        <div class="flow-kpi-top">
+          <span>🌐 외국인</span>
+          ${streakBadgeHtml(fStr, "")}
+        </div>
+        <div class="flow-kpi-val ${(fl?.fAmt5d ?? 0) >= 0 ? "text-up" : "text-down"}">
+          5일 ${fmtSignedEok(fl?.fAmt5d)} <small style="font-weight:400;color:var(--text-dim);">(${fmtSignedQty(fl?.fNet5d)}주)</small>
+        </div>
+        <div class="flow-kpi-sub">20일 누적 ${fmtSignedEok(fl?.fAmt20d)} · 지분율 ${s.fund?.foreignRate ?? "-"}%</div>
+      </div>
+      <div class="flow-kpi-box">
+        <div class="flow-kpi-top">
+          <span>🏛️ 기관</span>
+          ${streakBadgeHtml(iStr, "")}
+        </div>
+        <div class="flow-kpi-val ${(fl?.iAmt5d ?? 0) >= 0 ? "text-up" : "text-down"}">
+          5일 ${fmtSignedEok(fl?.iAmt5d)} <small style="font-weight:400;color:var(--text-dim);">(${fmtSignedQty(fl?.iNet5d)}주)</small>
+        </div>
+        <div class="flow-kpi-sub">20일 누적 ${fmtSignedEok(fl?.iAmt20d)} (${fmtSignedQty(fl?.iNet20d)}주)</div>
+      </div>
+      <div class="flow-kpi-box">
+        <div class="flow-kpi-top">
+          <span>⚡ 외인·기관 동반</span>
+          ${
+            dStr >= 2
+              ? `<span class="flow-badge fb-dual">${dStr}일 연속 쌍끌이</span>`
+              : dStr <= -2
+                ? `<span class="flow-badge fb-sell">${Math.abs(dStr)}일 연속 쌍매도</span>`
+                : `<span class="pattern-mini">혼조</span>`
+          }
+        </div>
+        <div class="flow-kpi-val ${(sum5dEok ?? 0) >= 0 ? "text-up" : "text-down"}">
+          5일 합산 ${fmtSignedEok(sum5dEok)}
+        </div>
+        <div class="flow-kpi-sub">외인+기관 20일 ${fmtSignedEok(fl?.fAmt20d != null && fl?.iAmt20d != null ? fl.fAmt20d + fl.iAmt20d : null)}</div>
+      </div>
+      <div class="flow-kpi-box">
+        <div class="flow-kpi-top">
+          <span>📊 전체 거래량</span>
+          <span class="pattern-mini">20일 평균 대비 ${s.volRatio ? `${s.volRatio.toFixed(1)}x` : "-"}</span>
+        </div>
+        <div class="flow-kpi-val">${latestVol != null ? `${fmtNum(latestVol)}주` : "-"}</div>
+        <div class="flow-kpi-sub">20일 평균 거래대금 ${fmtEok(s.avgTv20Eok)}</div>
+      </div>
+    `;
+
+    if (!rows || !rows.length) {
+      chartEl.innerHTML = `<div class="chart-loading" style="position:static;height:100%;">일별 그래프 데이터 없음</div>`;
+      tbodyEl.innerHTML = "";
+      return;
+    }
+
+    // Default hover bar shows latest trading day
+    const renderHoverRow = (r) => {
+      const fEok = ((r[2] * r[5]) / 1e8).toFixed(1);
+      const iEok = ((r[3] * r[5]) / 1e8).toFixed(1);
+      hoverEl.innerHTML = `
+        <strong>${formatYmd(r[0])}</strong>
+        <span>전체 <b>${fmtNum(r[1])}주</b></span>
+        <span class="${r[2] >= 0 ? "text-up" : "text-down"}">외인 <b>${fmtSignedQty(r[2])}</b> (${r[2] >= 0 ? "+" : ""}${fEok}억)</span>
+        <span class="${r[3] >= 0 ? "text-up" : "text-down"}">기관 <b>${fmtSignedQty(r[3])}</b> (${r[3] >= 0 ? "+" : ""}${iEok}억)</span>
+        <span style="color:var(--text-muted);">개인 ${fmtSignedQty(r[4])}</span>
+      `;
+    };
+    renderHoverRow(latestRow);
+
+    // Draw interactive SVG graph for selected tab
+    renderFlowSvg(chartEl, rows, state.flowTab, renderHoverRow);
+
+    // Render recent 10 trading days table (newest first)
+    const recent10 = [...rows].reverse().slice(0, 10);
+    tbodyEl.innerHTML = recent10
+      .map((r) => {
+        const fCls = r[2] > 0 ? "text-up" : r[2] < 0 ? "text-down" : "";
+        const iCls = r[3] > 0 ? "text-up" : r[3] < 0 ? "text-down" : "";
+        const indCls = r[4] > 0 ? "text-up" : r[4] < 0 ? "text-down" : "";
+        return `
+          <tr>
+            <td>${formatYmd(r[0]).slice(5)}</td>
+            <td class="num">${fmtNum(r[5])}</td>
+            <td class="num">${fmtNum(r[1])}</td>
+            <td class="num ${fCls}" style="font-weight:600;">${fmtSignedQty(r[2])}</td>
+            <td class="num ${iCls}" style="font-weight:600;">${fmtSignedQty(r[3])}</td>
+            <td class="num ${indCls}">${fmtSignedQty(r[4])}</td>
+            <td class="num">${r[6] != null ? `${r[6].toFixed(2)}%` : "-"}</td>
+          </tr>`;
+      })
+      .join("");
+  }
+
+  function renderFlowSvg(container, rows, mode, onHover) {
+    const W = 440;
+    const H = 160;
+    const padL = 8;
+    const padR = 8;
+    const padT = 18;
+    const padB = 20;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const n = rows.length;
+    const slotW = plotW / Math.max(1, n);
+
+    let svgBody = "";
+    let legendHtml = "";
+
+    if (mode === "daily") {
+      legendHtml = `<div class="flow-legend">
+        <span><b style="color:#f04452;">■</b> 외인 순매수 / <b style="color:#3182f6;">■</b> 순매도 (좌)</span>
+        <span><b style="color:#f59e0b;">■</b> 기관 순매수 / <b style="color:#38bdf8;">■</b> 순매도 (우)</span>
+      </div>`;
+      const maxAbs = Math.max(
+        1,
+        ...rows.map((r) => Math.max(Math.abs(r[2]), Math.abs(r[3])))
+      );
+      const midY = padT + plotH / 2;
+      svgBody += `<line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="rgba(148,163,184,0.35)" stroke-width="1"/>`;
+
+      const barW = Math.max(2, Math.min(8, slotW * 0.38));
+      rows.forEach((r, i) => {
+        const cx = padL + i * slotW + slotW / 2;
+        const fH = (Math.abs(r[2]) / maxAbs) * (plotH / 2 - 2);
+        const iH = (Math.abs(r[3]) / maxAbs) * (plotH / 2 - 2);
+        const fY = r[2] >= 0 ? midY - fH : midY;
+        const iY = r[3] >= 0 ? midY - iH : midY;
+        const fColor = r[2] >= 0 ? "#f04452" : "#3182f6";
+        const iColor = r[3] >= 0 ? "#f59e0b" : "#38bdf8";
+
+        svgBody += `<rect x="${(cx - barW - 0.5).toFixed(1)}" y="${fY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, fH).toFixed(1)}" fill="${fColor}" rx="1"/>`;
+        svgBody += `<rect x="${(cx + 0.5).toFixed(1)}" y="${iY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, iH).toFixed(1)}" fill="${iColor}" rx="1"/>`;
+        // Invisible hover hitbox
+        svgBody += `<rect class="flow-hit" data-fidx="${i}" x="${(padL + i * slotW).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
+      });
+    } else if (mode === "volume") {
+      const avgVol = rows.reduce((a, r) => a + r[1], 0) / Math.max(1, n);
+      legendHtml = `<div class="flow-legend">
+        <span><b style="color:#10b981;">■</b> 전체 거래량 (주)</span>
+        <span><b style="color:#f59e0b;">---</b> 20일 평균 (${fmtNum(avgVol)}주)</span>
+      </div>`;
+      const maxV = Math.max(1, ...rows.map((r) => r[1]));
+      const avgY = padT + plotH - (avgVol / maxV) * plotH;
+      const barW = Math.max(3, Math.min(14, slotW * 0.65));
+
+      rows.forEach((r, i) => {
+        const x = padL + i * slotW + (slotW - barW) / 2;
+        const h = (r[1] / maxV) * plotH;
+        const y = padT + plotH - h;
+        const col = r[1] >= avgVol * 1.4 ? "#f04452" : "#10b981";
+        svgBody += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" fill="${col}" fill-opacity="0.82" rx="1.5"/>`;
+        svgBody += `<rect class="flow-hit" data-fidx="${i}" x="${(padL + i * slotW).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
+      });
+      svgBody += `<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W - padR}" y2="${avgY.toFixed(1)}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+    } else {
+      // 20-day cumulative net buy lines (foreign vs inst)
+      legendHtml = `<div class="flow-legend">
+        <span><b style="color:#f04452;">━</b> 외국인 20일 누적 (주)</span>
+        <span><b style="color:#38bdf8;">━</b> 기관 20일 누적 (주)</span>
+      </div>`;
+      let fSum = 0;
+      let iSum = 0;
+      const fCum = [];
+      const iCum = [];
+      rows.forEach((r) => {
+        fSum += r[2];
+        iSum += r[3];
+        fCum.push(fSum);
+        iCum.push(iSum);
+      });
+      const allVals = [0, ...fCum, ...iCum];
+      const minV = Math.min(...allVals);
+      const maxV = Math.max(...allVals);
+      const span = Math.max(1, maxV - minV);
+      const yOf = (v) => padT + plotH - ((v - minV) / span) * plotH;
+      const xOf = (i) => padL + i * slotW + slotW / 2;
+
+      const zeroY = yOf(0);
+      svgBody += `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="rgba(148,163,184,0.35)" stroke-dasharray="3 3"/>`;
+      const fPts = fCum.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+      const iPts = iCum.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+      svgBody += `<polyline fill="none" stroke="#f04452" stroke-width="2" points="${fPts}"/>`;
+      svgBody += `<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${iPts}"/>`;
+      rows.forEach((_, i) => {
+        svgBody += `<rect class="flow-hit" data-fidx="${i}" x="${(padL + i * slotW).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
+      });
+    }
+
+    // X-axis date ticks (first, middle, last)
+    const tickIdxs = [...new Set([0, Math.floor((n - 1) / 2), n - 1])];
+    tickIdxs.forEach((ti) => {
+      const tx = padL + ti * slotW + slotW / 2;
+      const anchor = ti === 0 ? "start" : ti === n - 1 ? "end" : "middle";
+      svgBody += `<text x="${tx.toFixed(1)}" y="${H - 4}" text-anchor="${anchor}" fill="#64748b" font-size="9.5">${formatYmd(rows[ti][0]).slice(5)}</text>`;
+    });
+
+    container.innerHTML = `${legendHtml}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${svgBody}</svg>`;
+    container.querySelectorAll(".flow-hit").forEach((el) => {
+      el.addEventListener("mouseenter", () => {
+        const idx = Number(el.dataset.fidx);
+        if (rows[idx]) onHover(rows[idx]);
+      });
+    });
   }
 
   function renderGuruScorecard(s) {
@@ -1226,6 +1606,11 @@
       "ROE(%)",
       "PEG",
       "그레이엄적정가",
+      "외인연속일",
+      "기관연속일",
+      "쌍끌이연속일",
+      "외인5일(억)",
+      "기관5일(억)",
       "20일거래대금(억)",
       "시가총액(억)",
       "눌림목점수",
@@ -1234,6 +1619,7 @@
     const rows = state.filtered.map((s) => {
       const a = s.action || {};
       const f = s.fund || {};
+      const fl = s.flow || {};
       const sig = (SIGNAL_META[a.signal] || SIGNAL_META.watch).label;
       const gurus = (s.guruTags || []).map((g) => GURU_META[g]?.short || g).join("/");
       return [
@@ -1257,6 +1643,11 @@
         f.roe ?? "",
         f.peg ?? "",
         f.grahamNum ?? "",
+        fl.fStreak ?? "",
+        fl.iStreak ?? "",
+        fl.dualStreak ?? "",
+        fl.fAmt5d ?? "",
+        fl.iAmt5d ?? "",
         s.avgTv20Eok,
         s.marketCapEok,
         s.score,

@@ -13,9 +13,9 @@
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261223" />
+  <link rel="stylesheet" href="./styles.css?v=20261228" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
-  <script src="./app.js?v=20261223" defer></script>
+  <script src="./app.js?v=20261228" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -98,6 +98,22 @@
           </button>
           <button class="preset-btn signal-sell-btn" data-preset="take_profit">
             🔔 1차 익절·과열 체크
+          </button>
+        </div>
+
+        <div class="preset-group flow-preset-group" id="flowPresetGroup">
+          <span class="preset-row-label">수급 · 연속매수</span>
+          <button class="preset-btn flow-btn" data-preset="foreign_3d">
+            🌐 외인 3일↑ 연속순매수
+          </button>
+          <button class="preset-btn flow-btn" data-preset="inst_3d">
+            🏦 기관 3일↑ 연속순매수
+          </button>
+          <button class="preset-btn flow-btn" data-preset="dual_3d">
+            ⚡ 외인·기관 3일↑ 쌍끌이
+          </button>
+          <button class="preset-btn flow-btn" data-preset="streak_5d">
+            🔥 외인·기관 5일↑ 연속매집
           </button>
         </div>
       </div>
@@ -189,6 +205,10 @@
             <option value="graham_desc">그레이엄 안전마진 높은순</option>
             <option value="peg_asc">피터 린치 PEG 낮은순</option>
             <option value="roe_desc">워렌 버핏 ROE 높은순</option>
+            <option value="fstreak_desc">외인 연속순매수 높은순</option>
+            <option value="istreak_desc">기관 연속순매수 높은순</option>
+            <option value="flow5d_desc">외인+기관 5일 순매수(억)순</option>
+            <option value="volratio_desc">거래량 급증(배수) 높은순</option>
             <option value="drawdown_asc">고점대비 낙폭 큰순</option>
             <option value="fromlow_asc">52주 저점 근접순</option>
             <option value="sup_asc">자동 지지선 근접순</option>
@@ -337,6 +357,48 @@
                 <small id="dTarget2Sub">-</small>
               </div>
             </div>
+          </div>
+
+          <!-- Investor Flow & Volume Section (Total / Inst / Foreign) -->
+          <div class="flow-section" id="dFlowSection">
+            <div class="flow-head">
+              <div>
+                <h3>거래량 · 투자자별 수급 (전체 / 기관 / 외국인)</h3>
+                <span class="guru-sub" id="dFlowSub">최근 20거래일 순매수·순매도 추이</span>
+              </div>
+              <div class="chart-ranges" id="flowChartTabs">
+                <button type="button" class="mini-btn active" data-ftab="daily">외인·기관 일별</button>
+                <button type="button" class="mini-btn" data-ftab="volume">전체 거래량</button>
+                <button type="button" class="mini-btn" data-ftab="cum">20일 누적</button>
+              </div>
+            </div>
+
+            <div class="flow-kpi-grid" id="dFlowKpis"></div>
+
+            <div class="flow-hover-bar" id="dFlowHover">
+              그래프 막대에 마우스를 올리면 해당 날짜의 전체 거래량·외국인·기관·개인 수치가 표시됩니다.
+            </div>
+            <div class="flow-chart-wrap" id="dFlowChart"></div>
+
+            <details class="flow-table-details" open>
+              <summary>최근 10거래일 일별 수급 수치 표 (주수 기준 · 클릭하여 접기/펼치기)</summary>
+              <div class="table-scroll">
+                <table class="flow-mini-table">
+                  <thead>
+                    <tr>
+                      <th>날짜</th>
+                      <th class="num">종가</th>
+                      <th class="num">전체 거래량</th>
+                      <th class="num">외국인</th>
+                      <th class="num">기관</th>
+                      <th class="num">개인</th>
+                      <th class="num">외인지분</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dFlowTableBody"></tbody>
+                </table>
+              </div>
+            </details>
           </div>
 
           <!-- Guru 4-Strategy Scorecard -->
