@@ -155,7 +155,7 @@ def fetch_market_list(market: str, workers: int = 8) -> list[dict[str, Any]]:
     seen: set[str] = set()
     for item in raw_stocks:
         code = str(item.get("itemCode") or "").strip()
-        if not code or len(code) != 6 or not code.isdigit() or code in seen:
+        if not code or len(code) != 6 or not (code.isascii() and code.isalnum()) or code in seen:
             continue
         seen.add(code)
 
@@ -606,7 +606,12 @@ def analyze_stock(
         "isHalted": base["isHalted"],
         "isSpac": base["isSpac"],
         "isPreferred": base["isPreferred"],
-        "shard": int(base["code"]) % SHARD_COUNT,
+        "shard": (
+            int(base["code"])
+            if base["code"].isdigit()
+            else sum(ord(ch) * (i + 1) for i, ch in enumerate(base["code"]))
+        )
+        % SHARD_COUNT,
     }
 
 

@@ -1106,7 +1106,7 @@
     if (state.tradeSearch) {
       const q = state.tradeSearch;
       list = list.filter(
-        (t) => t.name.toLowerCase().includes(q) || t.code.includes(q)
+        (t) => t.name.toLowerCase().includes(q) || t.code.toLowerCase().includes(q)
       );
     }
 

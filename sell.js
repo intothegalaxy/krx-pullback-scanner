@@ -403,10 +403,12 @@
   function resolveStockInput(query) {
     const q = String(query || "").trim();
     if (!q) return null;
-    // Match "종목명 (000000)" format from datalist
-    const codeMatch = q.match(/(\d{6})/);
-    if (codeMatch && state.stockByCode.has(codeMatch[1])) {
-      return state.stockByCode.get(codeMatch[1]);
+    // Match "종목명 (0126Z0)" format from datalist or direct 6-char KRX code
+    const upper = q.toUpperCase();
+    const codeMatch = upper.match(/\(([0-9A-Z]{6})\)/) || upper.match(/^([0-9A-Z]{6})$/);
+    const matchedCode = codeMatch ? codeMatch[1] : null;
+    if (matchedCode && state.stockByCode.has(matchedCode)) {
+      return state.stockByCode.get(matchedCode);
     }
     const lower = q.toLowerCase();
     return (
@@ -712,7 +714,7 @@
       const s = ev.stock;
       if (state.market !== "ALL" && s.market !== state.market) return false;
       if (hasSearch) {
-        return s.name.toLowerCase().includes(q) || s.code.includes(q);
+        return s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
       }
       if (state.preset === "overheat") return ev.flags.overheat;
       if (state.preset === "guru_overvalued") return ev.flags.guruOvervalued;
