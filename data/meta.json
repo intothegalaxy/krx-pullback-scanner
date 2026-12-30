@@ -1,33 +1,37 @@
 {
-  "updatedAt": "2026-12-30T00:48:39+09:00",
-  "updatedLabel": "2026-12-30 00:48 KST",
-  "totalStocks": 2663,
+  "updatedAt": "2026-12-30T12:48:05+09:00",
+  "updatedLabel": "2026-12-30 12:48 KST",
+  "totalStocks": 2664,
   "kospiCount": 907,
-  "kosdaqCount": 1756,
+  "kosdaqCount": 1757,
   "fundamentalsCount": 1200,
   "flowsCount": 1200,
   "newsStockCount": 250,
   "shardCount": 32,
   "patternCounts": {
-    "bottom_support": 724,
-    "early_rebound": 764,
-    "pullback_shelf": 431,
-    "oversold_rsi": 86
+    "bottom_support": 688,
+    "early_rebound": 779,
+    "pullback_shelf": 416,
+    "oversold_rsi": 84,
+    "vcp_breakout": 327,
+    "shrink_pullback": 201,
+    "bottom_volume": 42,
+    "bollinger_squeeze": 233
   },
   "guruCounts": {
     "graham": 334,
-    "lynch": 219,
+    "lynch": 222,
     "buffett": 71,
-    "oneil": 284,
+    "oneil": 289,
     "strong_buy": 300,
-    "buy_zone": 427,
-    "take_profit": 106
+    "buy_zone": 388,
+    "take_profit": 119
   },
   "flowCounts": {
-    "foreign3d": 242,
-    "inst3d": 202,
+    "foreign3d": 237,
+    "inst3d": 199,
     "dual3d": 27,
-    "streak5d": 239
+    "streak5d": 230
   },
-  "elapsedSec": 152.4
+  "elapsedSec": 58.3
 }

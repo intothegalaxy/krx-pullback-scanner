@@ -373,6 +373,7 @@ def analyze_stock(
         round((close - low_52w) / price_range * 100.0, 1) if price_range > 0 else 50.0
     )
 
+    ma5 = calc_sma(closes, 5)
     ma20 = calc_sma(closes, 20)
     ma60 = calc_sma(closes, 60)
     ma120 = calc_sma(closes, 120)
@@ -389,6 +390,87 @@ def analyze_stock(
 
     avg_vol20 = sum(r[5] for r in recent_20) / max(1, len(recent_20))
     vol_ratio = round(latest_candle[5] / avg_vol20, 2) if avg_vol20 > 0 else 0.0
+
+    # --- Ported strategies from ZhuLinsen/daily_stock_analysis (MIT) ---
+    # 1) VCP Contraction Ratio: recent 10d range % vs prior 30d range %
+    vcp_ratio: float | None = None
+    vcp_breakout = False
+    if len(candles) >= 60 and ma20 and ma60:
+        r10 = candles[-10:]
+        r30 = candles[-40:-10]
+        avg10 = sum(r[4] for r in r10) / 10.0
+        avg30 = sum(r[4] for r in r30) / 30.0
+        rng10 = (max(r[2] for r in r10) - min(r[3] for r in r10)) / max(1.0, avg10)
+        rng30 = (max(r[2] for r in r30) - min(r[3] for r in r30)) / max(1.0, avg30)
+        if rng30 > 0.02:
+            vcp_ratio = round(rng10 / rng30, 2)
+        high_60 = max(r[2] for r in candles[-60:])
+        if (
+            vcp_ratio is not None
+            and vcp_ratio < 0.70
+            and close >= high_60 * 0.85
+            and close >= ma60 * 0.98
+            and ma20 >= ma60 * 0.97
+            and avg_tv20_eok >= 5.0
+        ):
+            vcp_breakout = True
+
+    # 2) Shrink Volume Pullback (거래량 감소 눌림목)
+    vol5_ratio: float | None = None
+    shrink_pullback = False
+    if len(candles) >= 60 and ma5 and ma20 and ma60 and avg_vol20 > 0:
+        avg_vol5 = sum(r[5] for r in candles[-5:]) / 5.0
+        vol5_ratio = round(avg_vol5 / avg_vol20, 2)
+        if (
+            ma5 >= ma20 * 0.97
+            and ma20 >= ma60 * 0.98
+            and close >= ma60 * 0.97
+            and -4.5 <= (dist_ma20 or 0.0) <= 5.0
+            and vol5_ratio <= 0.75
+            and avg_tv20_eok >= 5.0
+        ):
+            shrink_pullback = True
+
+    # 3) Bottom Volume Surge (바닥 거래량 급증 반전)
+    bottom_volume = False
+    if len(candles) >= 30 and avg_vol20 > 0:
+        prev5_vol = sum(r[5] for r in candles[-6:-1]) / 5.0
+        last2_max_vol = max(candles[-1][5], candles[-2][5])
+        high_20 = max(r[2] for r in candles[-20:])
+        low_10 = min(r[3] for r in candles[-10:])
+        drop_20 = (low_10 - high_20) / max(1, high_20) * 100.0
+        vol_spike_5 = last2_max_vol / prev5_vol if prev5_vol > 0 else 0.0
+        vol_spike_20 = last2_max_vol / avg_vol20
+        is_rebound_bar = (base["changePct"] >= 0.0) or (latest_candle[4] >= latest_candle[1])
+        if (
+            ((drawdown_pct <= -30.0 and pos_in_range <= 45.0) or drop_20 <= -15.0)
+            and vol_spike_5 >= 2.2
+            and vol_spike_20 >= 1.8
+            and is_rebound_bar
+            and avg_tv20_eok >= 5.0
+        ):
+            bottom_volume = True
+
+    # 4) Bollinger Band Squeeze (볼린저 스퀴즈 에너지 응축)
+    bb_width_pct: float | None = None
+    bollinger_squeeze = False
+    if len(candles) >= 80 and ma20:
+        bws: list[float] = []
+        for end_i in range(len(candles) - 60, len(candles)):
+            win = closes[end_i - 19 : end_i + 1]
+            m = sum(win) / 20.0
+            if m <= 0:
+                continue
+            var = sum((x - m) ** 2 for x in win) / 20.0
+            bw = (4.0 * math.sqrt(var)) / m * 100.0
+            bws.append(bw)
+        if bws:
+            cur_bw = bws[-1]
+            bb_width_pct = round(cur_bw, 1)
+            sorted_bws = sorted(bws)
+            p25 = sorted_bws[max(0, int(len(sorted_bws) * 0.25) - 1)]
+            if cur_bw <= p25 and cur_bw <= 16.0 and close >= ma20 * 0.99 and avg_tv20_eok >= 5.0:
+                bollinger_squeeze = True
 
     sup_low, sup_high, sup_label = detect_support_zone(candles, low_52w, high_52w, close)
     sup_mid = (sup_low + sup_high) / 2.0
@@ -413,6 +495,14 @@ def analyze_stock(
         tags.append("pullback_shelf")
     if rsi14 is not None and rsi14 <= 36.0 and drawdown_pct <= -30.0:
         tags.append("oversold_rsi")
+    if vcp_breakout:
+        tags.append("vcp_breakout")
+    if shrink_pullback:
+        tags.append("shrink_pullback")
+    if bottom_volume:
+        tags.append("bottom_volume")
+    if bollinger_squeeze:
+        tags.append("bollinger_squeeze")
 
     if "bottom_support" in tags and abs(dist_sup_pct) <= 15.0:
         pattern = "bottom_support"
@@ -420,6 +510,14 @@ def analyze_stock(
         pattern = "early_rebound"
     elif "pullback_shelf" in tags:
         pattern = "pullback_shelf"
+    elif "bottom_volume" in tags:
+        pattern = "bottom_volume"
+    elif "vcp_breakout" in tags:
+        pattern = "vcp_breakout"
+    elif "shrink_pullback" in tags:
+        pattern = "shrink_pullback"
+    elif "bollinger_squeeze" in tags:
+        pattern = "bollinger_squeeze"
     elif "oversold_rsi" in tags:
         pattern = "oversold_rsi"
     else:
@@ -479,6 +577,9 @@ def analyze_stock(
         "tradingValueEok": base["tradingValueEok"],
         "avgTv20Eok": avg_tv20_eok,
         "volRatio": vol_ratio,
+        "vol5Ratio": vol5_ratio,
+        "vcpRatio": vcp_ratio,
+        "bbWidthPct": bb_width_pct,
         "high52w": high_52w,
         "high52wDate": f"{high_date[:4]}-{high_date[4:6]}-{high_date[6:8]}",
         "low52w": low_52w,
@@ -1191,6 +1292,10 @@ def run_scan(
         "early_rebound": sum(1 for s in active_clean if "early_rebound" in s["tags"]),
         "pullback_shelf": sum(1 for s in active_clean if "pullback_shelf" in s["tags"]),
         "oversold_rsi": sum(1 for s in active_clean if "oversold_rsi" in s["tags"]),
+        "vcp_breakout": sum(1 for s in active_clean if "vcp_breakout" in s["tags"]),
+        "shrink_pullback": sum(1 for s in active_clean if "shrink_pullback" in s["tags"]),
+        "bottom_volume": sum(1 for s in active_clean if "bottom_volume" in s["tags"]),
+        "bollinger_squeeze": sum(1 for s in active_clean if "bollinger_squeeze" in s["tags"]),
     }
     guru_counts = {
         "graham": sum(1 for s in active_clean if "graham" in s["guruTags"]),

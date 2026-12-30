@@ -27,6 +27,11 @@ jobs:
       - name: Recompute strategy backtest through latest trading day
         run: python3 scripts/backtest_krx.py --start 20261101 --end 0
 
+      - name: Generate daily Top 20 picks (KOSPI 10 + KOSDAQ 10) and Gemini summaries
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 scripts/generate_daily_picks.py --top-n 10
+
       - name: Commit updated JSON datasets
         run: |
           git config user.name "github-actions[bot]"

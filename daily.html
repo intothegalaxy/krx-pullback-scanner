@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘의 추천 20선 (Gemini 요약) — KRX 눌림목 스캐너</title>
+  <meta
+    name="description"
+    content="매일 장 마감 후 자동 선정되는 코스피 10종목 · 코스닥 10종목 추천 리스트와 종목별 Gemini AI 종합 요약 리포트"
+  />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+  />
+  <link rel="stylesheet" href="./styles.css?v=20261230" />
+  <script src="./daily.js?v=20261230" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark brand-mark-daily" aria-hidden="true">TOP20</div>
+        <div>
+          <h1>장 마감 후 추천 20선</h1>
+          <p class="subtitle">코스피 10종목 · 코스닥 10종목 자동 선정 &amp; Gemini AI 종목 요약</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="meta-pill" id="dailyMetaBadge">데이터 로딩 중...</div>
+        <nav class="top-nav" aria-label="페이지 이동">
+          <a href="./index.html" class="nav-pill">🔍 매수 스캐너</a>
+          <a href="./daily.html" class="nav-pill nav-pill-star active">⭐ 추천 20선</a>
+          <a href="./sell.html" class="nav-pill">🔔 매도 진단</a>
+          <a href="./backtest.html" class="nav-pill">📊 백테스트</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Info & Gemini Mode Banner -->
+    <section class="daily-banner" id="dailyBanner">
+      <div class="daily-banner-left">
+        <span class="gemini-chip" id="bannerModeChip">✨ Gemini 요약 준비됨</span>
+        <p id="bannerText">
+          매일 장 마감 후 눌림목·거장 전략·4대 기술패턴(VCP·거래량감소·바닥거래량·볼린저스퀴즈)·외인/기관 수급을 종합해 코스피 10종목·코스닥 10종목을 자동 선정합니다.
+        </p>
+      </div>
+      <div class="daily-banner-actions">
+        <div class="segmented" id="dailyMarketSeg">
+          <button type="button" class="seg-btn active" data-mkt="ALL">전체 20선</button>
+          <button type="button" class="seg-btn" data-mkt="KOSPI">코스피 10</button>
+          <button type="button" class="seg-btn" data-mkt="KOSDAQ">코스닥 10</button>
+        </div>
+        <button type="button" id="btnToggleKeyBox" class="ghost-btn">🔑 Gemini 키 설정</button>
+      </div>
+    </section>
+
+    <!-- Optional Browser-Only Gemini API Key Panel (for instant live re-summary) -->
+    <section id="geminiKeyBox" class="gemini-key-box hidden">
+      <div class="gk-inner">
+        <div>
+          <strong>브라우저 즉석 Gemini 요약 설정 (선택 사항)</strong>
+          <p class="bt-section-sub">
+            GitHub 저장소 <code>Secrets → GEMINI_API_KEY</code>에 키를 등록하면 매일 장 마감 후 20종목이 자동 생성됩니다.
+            지금 브라우저에서 바로 Gemini로 요약해 보려면 아래에 키를 입력해 저장하세요(본인 브라우저 <code>localStorage</code>에만 저장되며 외부 서버로 전송되지 않습니다).
+          </p>
+        </div>
+        <div class="gk-controls">
+          <input id="inputGeminiKey" type="password" class="bt-search-input" style="width:260px;" placeholder="AIza... (Google AI Studio API Key)" autocomplete="off" />
+          <select id="selectGeminiModel">
+            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (빠름·추천)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (심층 분석)</option>
+          </select>
+          <button type="button" id="btnSaveGeminiKey" class="bt-run-btn">키 저장</button>
+          <button type="button" id="btnClearGeminiKey" class="ghost-btn">삭제</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Split: Left 20-Stock List / Right Gemini Summary Inspector -->
+    <section class="workspace">
+      <!-- Left: KOSPI 10 + KOSDAQ 10 List -->
+      <div class="daily-list-col" id="dailyListCol">
+        <div class="table-panel" id="kospiPanel">
+          <div class="bt-section-header">
+            <div>
+              <h2>🔵 KOSPI 추천 10종목</h2>
+              <p class="bt-section-sub">시가총액 1,500억↑ · 20일 거래대금 20억↑ · 과열/주의 제외</p>
+            </div>
+            <span class="mkt-tag mkt-KOSPI">TOP 10</span>
+          </div>
+          <div class="daily-cards" id="kospiCards">
+            <div class="empty-cell">추천 종목을 불러오는 중입니다...</div>
+          </div>
+        </div>
+
+        <div class="table-panel" id="kosdaqPanel" style="margin-top:14px;">
+          <div class="bt-section-header">
+            <div>
+              <h2>🟢 KOSDAQ 추천 10종목</h2>
+              <p class="bt-section-sub">시가총액 500억↑ · 20일 거래대금 15억↑ · 과열/주의 제외</p>
+            </div>
+            <span class="mkt-tag mkt-KOSDAQ">TOP 10</span>
+          </div>
+          <div class="daily-cards" id="kosdaqCards">
+            <div class="empty-cell">추천 종목을 불러오는 중입니다...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Sticky Gemini Summary Inspector -->
+      <aside class="detail-panel" id="dailyDetailPanel" aria-label="Gemini 종목 요약 상세">
+        <div class="detail-empty" id="dailyDetailEmpty">
+          <p>왼쪽 추천 20종목 리스트에서 종목을 클릭하면<br /><strong>✨ Gemini AI 종합 요약 · 핵심 매수 근거 · 리스크 · 분할 매매 전략 · 최신 뉴스</strong>가 표시됩니다.</p>
+        </div>
+
+        <div class="detail-content hidden" id="dailyDetailContent">
+          <div class="detail-header">
+            <div>
+              <div class="detail-title-row">
+                <span class="rank-pill" id="dpRank">#1</span>
+                <span class="market-badge" id="dpMarket">KOSPI</span>
+                <h2 id="dpName">-</h2>
+                <span class="code-text" id="dpCode">000000</span>
+              </div>
+              <div class="detail-tags" id="dpTags"></div>
+            </div>
+            <div class="detail-price-box">
+              <div class="detail-price" id="dpPrice">-</div>
+              <div class="detail-change" id="dpChange">-</div>
+            </div>
+          </div>
+
+          <!-- Gemini AI Summary Hero Card -->
+          <div class="gemini-card" id="dpGeminiCard">
+            <div class="gemini-card-head">
+              <div class="gemini-title-wrap">
+                <span class="gemini-chip" id="dpAiSourceBadge">✨ Gemini AI 요약</span>
+                <span class="signal-badge" id="dpVerdictBadge">-</span>
+              </div>
+              <button type="button" id="btnRunGeminiNow" class="gemini-live-btn">✨ Gemini 실시간 요약</button>
+            </div>
+
+            <h3 class="gemini-headline" id="dpHeadline">-</h3>
+            <p class="gemini-overview" id="dpOverview">-</p>
+
+            <div class="gemini-points-grid">
+              <div class="gp-box gp-bull">
+                <h4>✅ 핵심 매수 근거</h4>
+                <ul id="dpBullList"></ul>
+              </div>
+              <div class="gp-box gp-risk">
+                <h4>⚠️ 주의 리스크</h4>
+                <ul id="dpRiskList"></ul>
+              </div>
+            </div>
+
+            <div class="gemini-strat-box">
+              <span>🎯 실전 분할 매매 전략</span>
+              <p id="dpStrategy">-</p>
+            </div>
+
+            <div class="gemini-news-digest">
+              <span>📰 최신 뉴스 요약</span>
+              <p id="dpNewsDigest">-</p>
+            </div>
+          </div>
+
+          <!-- Action Plan & Flow Snapshot -->
+          <div class="action-card">
+            <div class="action-card-head">
+              <div class="action-title-wrap">
+                <h3>자동 산출 매매 타점 &amp; 수급</h3>
+              </div>
+              <span class="rr-pill" id="dpRrBadge">손익비 -</span>
+            </div>
+            <div class="action-grid">
+              <div class="action-cell act-buy">
+                <span>분할 매수 구간</span>
+                <strong id="dpBuyZone">-</strong>
+                <small id="dpFlowBrief">-</small>
+              </div>
+              <div class="action-cell act-stop">
+                <span>기계적 손절선</span>
+                <strong id="dpStopLoss">-</strong>
+                <small id="dpStopSub">-</small>
+              </div>
+              <div class="action-cell act-t1">
+                <span>1차 익절 목표가</span>
+                <strong id="dpTarget1">-</strong>
+                <small id="dpTarget1Sub">-</small>
+              </div>
+              <div class="action-cell act-t2">
+                <span>2차 중기 목표가</span>
+                <strong id="dpTarget2">-</strong>
+                <small id="dpFundBrief">-</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Links -->
+          <div class="ext-links" id="dpExtLinks"></div>
+
+          <!-- Latest News Articles -->
+          <div class="news-section">
+            <div class="news-header">
+              <h3>관련 최신 뉴스</h3>
+              <a id="dpMoreNews" href="#" target="_blank" rel="noopener noreferrer">네이버 뉴스·공시 →</a>
+            </div>
+            <div id="dpNewsList" class="news-list"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="disclaimer">
+      <p>
+        ※ 본 페이지의 추천 20선과 Gemini AI 요약은 공개 시세·재무·수급·뉴스 데이터를 종합한 참고용 분석 정보이며 투자 권유가 아닙니다.
+        실제 매매 전 반드시 HTS/MTS에서 실시간 주가와 DART 전자공시를 직접 확인하세요.
+      </p>
+    </footer>
+  </main>
+</body>
+</html>

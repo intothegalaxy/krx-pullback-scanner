@@ -1898,6 +1898,328 @@ select {
   background: rgba(148, 163, 184, 0.08);
 }
 
+/* Newly Ported 4 Strategy Badges & Presets */
+.dsa-btn.active {
+  background: rgba(167, 139, 250, 0.2);
+  border-color: var(--violet);
+  color: #ede9fe;
+}
+.pattern-vcp { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+.pattern-shrink { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+.pattern-bvol { background: rgba(240, 68, 82, 0.22); color: #fda4af; }
+.pattern-bsqz { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+
+.nav-pill-star.active {
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.28), rgba(56, 189, 248, 0.28));
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.55);
+}
+
+/* Daily Top 20 & Gemini Summary Page */
+.brand-mark-daily {
+  background: linear-gradient(135deg, #8b5cf6, #06b6d4);
+  font-size: 11px;
+}
+
+.daily-banner {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(6, 182, 212, 0.08));
+  border: 1px solid rgba(139, 92, 246, 0.32);
+  border-radius: var(--radius);
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.daily-banner-left {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-width: 760px;
+}
+
+.daily-banner-left p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.daily-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gemini-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(139, 92, 246, 0.2);
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  color: #ddd6fe;
+  width: fit-content;
+}
+
+.gemini-chip.gemini-active {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.32), rgba(6, 182, 212, 0.28));
+  color: #fff;
+}
+
+.gemini-mini {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.25);
+  color: #ddd6fe;
+}
+
+.gemini-key-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.gk-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gk-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.daily-cards {
+  display: flex;
+  flex-direction: column;
+}
+
+.daily-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.daily-card:hover {
+  background: var(--surface-hover);
+}
+
+.daily-card.selected {
+  background: rgba(139, 92, 246, 0.12);
+  box-shadow: inset 3px 0 0 var(--violet);
+}
+
+.dc-left {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dc-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.rank-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 800;
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.dc-reasons {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.dc-headline {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 480px;
+}
+
+.dc-right {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dc-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Gemini Summary Card */
+.gemini-card {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 11px;
+  background: linear-gradient(160deg, rgba(139, 92, 246, 0.1), rgba(15, 23, 42, 0.92) 48%);
+  border: 1px solid rgba(139, 92, 246, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gemini-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gemini-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.gemini-live-btn {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  background: rgba(139, 92, 246, 0.22);
+  color: #f5f3ff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.gemini-live-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.38);
+}
+
+.gemini-live-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.gemini-headline {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.4;
+}
+
+.gemini-overview {
+  margin: 0;
+  font-size: 12.8px;
+  color: #e2e8f0;
+  line-height: 1.6;
+}
+
+.gemini-points-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gp-box {
+  padding: 10px 11px;
+  border-radius: 8px;
+  background: rgba(11, 15, 23, 0.72);
+  border: 1px solid var(--border-soft);
+}
+
+.gp-box h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gp-bull { border-left: 3px solid var(--emerald); }
+.gp-risk { border-left: 3px solid var(--amber); }
+
+.gp-box ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.8px;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+.gemini-strat-box,
+.gemini-news-digest {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(11, 15, 23, 0.65);
+  border: 1px solid var(--border-soft);
+}
+
+.gemini-strat-box span,
+.gemini-news-digest span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.gemini-strat-box p,
+.gemini-news-digest p {
+  margin: 0;
+  font-size: 12px;
+  color: #e2e8f0;
+  line-height: 1.55;
+}
+
+@media (max-width: 720px) {
+  .gemini-points-grid {
+    grid-template-columns: 1fr;
+  }
+  .dc-headline {
+    max-width: 220px;
+  }
+}
+
 /* Responsive */
 @media (max-width: 1280px) {
   .filter-grid {
