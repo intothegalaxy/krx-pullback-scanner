@@ -2,6 +2,7 @@
   "use strict";
 
   const PAGE_SIZE = 50;
+  const RECENT_STORAGE_KEY = "krx_recent_viewed_v1";
 
   const PATTERN_META = {
     bottom_support: { label: "바닥 지지 근접", cls: "pattern-bottom_support" },
@@ -23,11 +24,11 @@
   };
 
   const SIGNAL_META = {
-    strong_buy: { label: "적극 매수권", cls: "sig-strong_buy" },
-    buy_zone: { label: "분할 매수 관심", cls: "sig-buy_zone" },
-    watch: { label: "보유·눌림 대기", cls: "sig-watch" },
-    take_profit: { label: "1차 익절 고려", cls: "sig-take_profit" },
-    caution: { label: "리스크 주의", cls: "sig-caution" },
+    strong_buy: { label: "적극 매수권", cls: "sig-strong_buy", rank: 4 },
+    buy_zone: { label: "분할 매수 관심", cls: "sig-buy_zone", rank: 3 },
+    watch: { label: "보유·눌림 대기", cls: "sig-watch", rank: 2 },
+    take_profit: { label: "1차 익절 고려", cls: "sig-take_profit", rank: 1 },
+    caution: { label: "리스크 주의", cls: "sig-caution", rank: 0 },
   };
 
   const PRESETS = {
@@ -41,7 +42,8 @@
       tag: null,
       guru: null,
       signal: null,
-      sort: "score_desc",
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
     },
     bottom_support: {
       market: "ALL",
@@ -53,144 +55,8 @@
       tag: "bottom_support",
       guru: null,
       signal: null,
-      sort: "fromlow_asc",
-    },
-    early_rebound: {
-      market: "ALL",
-      minDrawdown: 45,
-      maxFromLow: 65,
-      minAvgTv: 10,
-      minMcap: 500,
-      maxRsi: 100,
-      tag: "early_rebound",
-      guru: null,
-      signal: null,
-      sort: "score_desc",
-    },
-    pullback_shelf: {
-      market: "ALL",
-      minDrawdown: 35,
-      maxFromLow: 70,
-      minAvgTv: 10,
-      minMcap: 500,
-      maxRsi: 100,
-      tag: "pullback_shelf",
-      guru: null,
-      signal: null,
-      sort: "sup_asc",
-    },
-    oversold_rsi: {
-      market: "ALL",
-      minDrawdown: 30,
-      maxFromLow: 100,
-      minAvgTv: 5,
-      minMcap: 300,
-      maxRsi: 36,
-      tag: "oversold_rsi",
-      guru: null,
-      signal: null,
       flowRule: null,
-      sort: "rsi_asc",
-    },
-    vcp_breakout: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 5,
-      minMcap: 300,
-      maxRsi: 100,
-      tag: "vcp_breakout",
-      guru: null,
-      signal: null,
-      flowRule: null,
-      sort: "score_desc",
-    },
-    shrink_pullback: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 5,
-      minMcap: 300,
-      maxRsi: 100,
-      tag: "shrink_pullback",
-      guru: null,
-      signal: null,
-      flowRule: null,
-      sort: "score_desc",
-    },
-    bottom_volume: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 5,
-      minMcap: 300,
-      maxRsi: 100,
-      tag: "bottom_volume",
-      guru: null,
-      signal: null,
-      flowRule: null,
-      sort: "volratio_desc",
-    },
-    bollinger_squeeze: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 5,
-      minMcap: 300,
-      maxRsi: 100,
-      tag: "bollinger_squeeze",
-      guru: null,
-      signal: null,
-      flowRule: null,
-      sort: "score_desc",
-    },
-    graham: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 3,
-      minMcap: 500,
-      maxRsi: 100,
-      tag: null,
-      guru: "graham",
-      signal: null,
-      sort: "graham_desc",
-    },
-    lynch: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 5,
-      minMcap: 500,
-      maxRsi: 100,
-      tag: null,
-      guru: "lynch",
-      signal: null,
-      sort: "peg_asc",
-    },
-    buffett: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 5,
-      minMcap: 500,
-      maxRsi: 100,
-      tag: null,
-      guru: "buffett",
-      signal: null,
-      sort: "roe_desc",
-    },
-    oneil: {
-      market: "ALL",
-      minDrawdown: 30,
-      maxFromLow: 70,
-      minAvgTv: 10,
-      minMcap: 500,
-      maxRsi: 100,
-      tag: null,
-      guru: "oneil",
-      signal: null,
-      sort: "score_desc",
+      colSort: { col: "fromLowPct", dir: "asc" },
     },
     strong_buy: {
       market: "ALL",
@@ -202,46 +68,21 @@
       tag: null,
       guru: null,
       signal: "strong_buy",
-      sort: "rr_desc",
+      flowRule: null,
+      colSort: { col: "rrRatio", dir: "desc" },
     },
-    take_profit: {
+    guru_any: {
       market: "ALL",
       minDrawdown: 0,
       maxFromLow: 200,
-      minAvgTv: 10,
+      minAvgTv: 5,
       minMcap: 500,
       maxRsi: 100,
       tag: null,
-      guru: null,
-      signal: "take_profit",
+      guru: "ANY",
+      signal: null,
       flowRule: null,
-      sort: "change_desc",
-    },
-    foreign_3d: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 5,
-      minMcap: 300,
-      maxRsi: 100,
-      tag: null,
-      guru: null,
-      signal: null,
-      flowRule: "foreign_3d",
-      sort: "fstreak_desc",
-    },
-    inst_3d: {
-      market: "ALL",
-      minDrawdown: 0,
-      maxFromLow: 200,
-      minAvgTv: 5,
-      minMcap: 300,
-      maxRsi: 100,
-      tag: null,
-      guru: null,
-      signal: null,
-      flowRule: "inst_3d",
-      sort: "istreak_desc",
+      colSort: { col: "guru", dir: "desc" },
     },
     dual_3d: {
       market: "ALL",
@@ -254,7 +95,176 @@
       guru: null,
       signal: null,
       flowRule: "dual_3d",
-      sort: "flow5d_desc",
+      colSort: { col: "fstreak", dir: "desc" },
+    },
+    early_rebound: {
+      market: "ALL",
+      minDrawdown: 45,
+      maxFromLow: 65,
+      minAvgTv: 10,
+      minMcap: 500,
+      maxRsi: 100,
+      tag: "early_rebound",
+      guru: null,
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    pullback_shelf: {
+      market: "ALL",
+      minDrawdown: 35,
+      maxFromLow: 70,
+      minAvgTv: 10,
+      minMcap: 500,
+      maxRsi: 100,
+      tag: "pullback_shelf",
+      guru: null,
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    oversold_rsi: {
+      market: "ALL",
+      minDrawdown: 30,
+      maxFromLow: 100,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 36,
+      tag: "oversold_rsi",
+      guru: null,
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    vcp_breakout: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: "vcp_breakout",
+      guru: null,
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    shrink_pullback: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: "shrink_pullback",
+      guru: null,
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    bottom_volume: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: "bottom_volume",
+      guru: null,
+      signal: null,
+      flowRule: null,
+      colSort: { col: "avgTv20Eok", dir: "desc" },
+    },
+    bollinger_squeeze: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: "bollinger_squeeze",
+      guru: null,
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    graham: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 3,
+      minMcap: 500,
+      maxRsi: 100,
+      tag: null,
+      guru: "graham",
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    lynch: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 500,
+      maxRsi: 100,
+      tag: null,
+      guru: "lynch",
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    buffett: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 500,
+      maxRsi: 100,
+      tag: null,
+      guru: "buffett",
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    oneil: {
+      market: "ALL",
+      minDrawdown: 30,
+      maxFromLow: 70,
+      minAvgTv: 10,
+      minMcap: 500,
+      maxRsi: 100,
+      tag: null,
+      guru: "oneil",
+      signal: null,
+      flowRule: null,
+      colSort: { col: "score", dir: "desc" },
+    },
+    foreign_3d: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: null,
+      guru: null,
+      signal: null,
+      flowRule: "foreign_3d",
+      colSort: { col: "fstreak", dir: "desc" },
+    },
+    inst_3d: {
+      market: "ALL",
+      minDrawdown: 0,
+      maxFromLow: 200,
+      minAvgTv: 5,
+      minMcap: 300,
+      maxRsi: 100,
+      tag: null,
+      guru: null,
+      signal: null,
+      flowRule: "inst_3d",
+      colSort: { col: "fstreak", dir: "desc" },
     },
     streak_5d: {
       market: "ALL",
@@ -267,7 +277,7 @@
       guru: null,
       signal: null,
       flowRule: "streak_5d",
-      sort: "flow5d_desc",
+      colSort: { col: "fstreak", dir: "desc" },
     },
     all: {
       market: "ALL",
@@ -280,8 +290,30 @@
       guru: null,
       signal: null,
       flowRule: null,
-      sort: "score_desc",
+      colSort: { col: "score", dir: "desc" },
     },
+  };
+
+  const DROPDOWN_TO_COLSORT = {
+    score_desc: { col: "score", dir: "desc" },
+    rr_desc: { col: "rrRatio", dir: "desc" },
+    guru_desc: { col: "guru", dir: "desc" },
+    tv_desc: { col: "avgTv20Eok", dir: "desc" },
+    drawdown_asc: { col: "drawdownPct", dir: "asc" },
+  };
+
+  const DEFAULT_COL_DIR = {
+    name: "asc",
+    close: "desc",
+    posPct: "asc",
+    fstreak: "desc",
+    drawdownPct: "asc",
+    fromLowPct: "asc",
+    rrRatio: "desc",
+    signal: "desc",
+    avgTv20Eok: "desc",
+    score: "desc",
+    guru: "desc",
   };
 
   const state = {
@@ -291,6 +323,7 @@
     newsMap: {},
     flowsMap: {},
     shardCache: new Map(),
+    baseFiltered: [],
     filtered: [],
     page: 1,
     selectedCode: null,
@@ -299,6 +332,7 @@
     requiredGuru: null,
     requiredSignal: null,
     requiredFlow: null,
+    kpiSignalFilter: null,
     market: "ALL",
     search: "",
     minDrawdown: 35,
@@ -310,7 +344,8 @@
     noHalted: true,
     noPref: true,
     onlyNews: false,
-    sort: "score_desc",
+    showDetailCols: false,
+    colSort: { col: "score", dir: "desc" },
     chartDays: 250,
     showSupport: true,
     showTargets: true,
@@ -318,6 +353,7 @@
     showMa60: true,
     showMa120: false,
     flowTab: "daily",
+    recentViewed: [],
   };
 
   let chartInstance = null;
@@ -340,6 +376,16 @@
     if (eok >= 10000) return `${(eok / 10000).toFixed(1)}조`;
     if (eok >= 100) return `${Math.round(eok).toLocaleString("ko-KR")}억`;
     return `${Number(eok).toFixed(1)}억`;
+  };
+  const fmtSignedQty = (q) => {
+    if (q == null || Number.isNaN(q)) return "-";
+    const sign = q > 0 ? "+" : "";
+    return `${sign}${Math.round(q).toLocaleString("ko-KR")}`;
+  };
+  const fmtSignedEok = (v) => {
+    if (v == null || Number.isNaN(v)) return "-";
+    const sign = v > 0 ? "+" : "";
+    return `${sign}${Number(v).toFixed(1)}억`;
   };
 
   function escapeHtml(str) {
@@ -371,8 +417,89 @@
     return out;
   }
 
+  function destroyChart() {
+    if (chartResizeObserver) {
+      chartResizeObserver.disconnect();
+      chartResizeObserver = null;
+    }
+    if (chartInstance) {
+      chartInstance.remove();
+      chartInstance = null;
+    }
+    activeCandles = null;
+    const container = $("chartContainer");
+    if (container) container.innerHTML = "";
+  }
+
+  function clearSelectedDetail() {
+    state.selectedCode = null;
+    destroyChart();
+    $("detailContent").classList.add("hidden");
+    $("detailEmpty").classList.remove("hidden");
+    document.querySelectorAll("#stockTableBody tr.selected").forEach((tr) => {
+      tr.classList.remove("selected");
+    });
+  }
+
+  // Recent viewed persistence
+  function loadRecentViewed() {
+    try {
+      const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      state.recentViewed = Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+    } catch {
+      state.recentViewed = [];
+    }
+  }
+
+  function pushRecentViewed(stock) {
+    if (!stock) return;
+    state.recentViewed = [
+      { code: stock.code, name: stock.name },
+      ...state.recentViewed.filter((r) => r.code !== stock.code),
+    ].slice(0, 6);
+    try {
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(state.recentViewed));
+    } catch {
+      // ignore
+    }
+    renderRecentViewed();
+  }
+
+  function renderRecentViewed() {
+    const wrap = $("recentViewedWrap");
+    const listEl = $("recentViewedList");
+    if (!wrap || !listEl) return;
+    const valid = state.recentViewed.filter((r) => state.stockByCode.has(r.code));
+    if (!valid.length) {
+      wrap.classList.add("hidden");
+      return;
+    }
+    wrap.classList.remove("hidden");
+    listEl.innerHTML = valid
+      .map(
+        (r) =>
+          `<button type="button" class="chip-link" data-jump="${r.code}">${escapeHtml(r.name)}</button>`
+      )
+      .join("");
+  }
+
+  function syncUrlCode(code) {
+    try {
+      const url = new URL(window.location.href);
+      if (code) url.searchParams.set("code", code);
+      else url.searchParams.delete("code");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    } catch {
+      // ignore in file:// or restricted environments
+    }
+  }
+
   async function init() {
+    loadRecentViewed();
     bindControls();
+    updateMorePresetsButtonLabel(false);
+
     try {
       const t = Date.now();
       const [metaRes, stocksRes, newsRes, flowsRes] = await Promise.all([
@@ -397,51 +524,87 @@
       }
 
       renderMeta();
+      renderRecentViewed();
       applyPreset("recommended");
 
+      // Only open detail automatically when deep-linked via ?code=XXXXXX
       const urlCode = new URLSearchParams(window.location.search).get("code");
       if (urlCode && state.stockByCode.has(urlCode)) {
-        selectStock(urlCode);
-      } else if (state.filtered.length > 0) {
-        selectStock(state.filtered[0].code);
+        selectStock(urlCode, false);
       }
     } catch (err) {
       $("metaBadge").textContent = "데이터 로드 실패";
       $("stockTableBody").innerHTML = `
         <tr>
-          <td colspan="9" class="empty-cell">
+          <td colspan="10" class="empty-cell">
             ${escapeHtml(err.message)}
           </td>
         </tr>`;
     }
   }
 
+  function detectMarketSession(updatedLabel) {
+    const m = String(updatedLabel || "").match(/\b(\d{2}):(\d{2})\b/);
+    if (!m) return "시세";
+    const mins = Number(m[1]) * 60 + Number(m[2]);
+    // KRX regular session 09:00 ~ 15:30 KST
+    return mins >= 540 && mins < 930 ? "장중 시세" : "마감 시세";
+  }
+
   function renderMeta() {
     if (!state.meta) return;
+    const sessionTag = detectMarketSession(state.meta.updatedLabel);
     const fundTxt = state.meta.fundamentalsCount
-      ? ` · 재무 ${fmtNum(state.meta.fundamentalsCount)}`
+      ? ` · 재무·수급 ${fmtNum(state.meta.fundamentalsCount)}개`
       : "";
     $("metaBadge").textContent =
-      `기준: ${state.meta.updatedLabel} · ${fmtNum(state.meta.totalStocks)}종목${fundTxt}`;
+      `${sessionTag} ${state.meta.updatedLabel} · 전 종목 ${fmtNum(state.meta.totalStocks)}개${fundTxt}`;
+  }
+
+  function updateMorePresetsButtonLabel(isOpen) {
+    const btn = $("btnToggleMorePresets");
+    const drawer = $("morePresetsDrawer");
+    if (!btn || !drawer) return;
+    const extraCount = drawer.querySelectorAll(".preset-btn").length;
+    btn.setAttribute("aria-expanded", String(isOpen));
+    btn.textContent = isOpen ? "전략 접기 ▴" : `전략 더 보기 (+${extraCount}) ▾`;
+  }
+
+  function resetAllFilters() {
+    state.search = "";
+    $("searchInput").value = "";
+    $("btnClearSearch").classList.add("hidden");
+    state.noSpac = true;
+    state.noHalted = true;
+    state.noPref = true;
+    state.onlyNews = false;
+    state.kpiSignalFilter = null;
+    applyPreset("recommended");
   }
 
   function bindControls() {
-    // Both preset rows
+    // All preset buttons (primary + drawer)
     document.querySelectorAll(".preset-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         applyPreset(btn.dataset.preset);
       });
     });
 
-    // Quick jumps
-    document.querySelectorAll(".chip-link").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const code = btn.dataset.jump;
-        if (state.stockByCode.has(code)) {
-          selectStock(code);
-          $("detailPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
-      });
+    // Collapsible extra presets drawer
+    $("btnToggleMorePresets").addEventListener("click", () => {
+      const drawer = $("morePresetsDrawer");
+      const nowOpen = drawer.classList.toggle("hidden") === false;
+      updateMorePresetsButtonLabel(nowOpen);
+    });
+
+    // Recent viewed chips
+    $("recentViewedList").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-link[data-jump]");
+      if (!btn) return;
+      const code = btn.dataset.jump;
+      if (state.stockByCode.has(code)) {
+        selectStock(code, true);
+      }
     });
 
     // Market segmented
@@ -449,19 +612,33 @@
       const btn = e.target.closest(".seg-btn");
       if (!btn) return;
       state.market = btn.dataset.market;
+      state.page = 1;
       syncControlsFromState();
       applyFiltersAndRender();
     });
 
-    // Search
+    // Search + clear button
     let searchTimer = null;
-    $("searchInput").addEventListener("input", (e) => {
+    const searchEl = $("searchInput");
+    const clearBtn = $("btnClearSearch");
+    searchEl.addEventListener("input", (e) => {
+      const raw = e.target.value;
+      clearBtn.classList.toggle("hidden", raw.length === 0);
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
-        state.search = e.target.value.trim().toLowerCase();
+        state.search = raw.trim().toLowerCase();
         state.page = 1;
         applyFiltersAndRender();
       }, 120);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      searchEl.value = "";
+      clearBtn.classList.add("hidden");
+      state.search = "";
+      state.page = 1;
+      applyFiltersAndRender();
+      searchEl.focus();
     });
 
     // Sliders
@@ -480,6 +657,7 @@
         state.requiredGuru = null;
         state.requiredSignal = null;
         state.requiredFlow = null;
+        state.kpiSignalFilter = null;
         state.page = 1;
         syncControlsFromState();
         applyFiltersAndRender();
@@ -501,23 +679,53 @@
       });
     }
 
-    // Sort
+    // Detail columns toggle
+    $("chkDetailCols").addEventListener("change", (e) => {
+      state.showDetailCols = e.target.checked;
+      syncColumnVisibility();
+      renderTable();
+    });
+
+    // Sort dropdown (5 primary sorts)
     $("sortSelect").addEventListener("change", (e) => {
-      state.sort = e.target.value;
+      const mapped = DROPDOWN_TO_COLSORT[e.target.value];
+      if (mapped) {
+        state.colSort = { ...mapped };
+        state.page = 1;
+        applyFiltersAndRender();
+      }
+    });
+
+    // Clickable table column header sorting
+    $("mainStockTable").querySelector("thead").addEventListener("click", (e) => {
+      if (e.target.closest(".help-tip")) return;
+      const th = e.target.closest("th.sortable[data-sort-col]");
+      if (!th) return;
+      const col = th.dataset.sortCol;
+      if (state.colSort.col === col) {
+        state.colSort.dir = state.colSort.dir === "desc" ? "asc" : "desc";
+      } else {
+        state.colSort = { col, dir: DEFAULT_COL_DIR[col] || "desc" };
+      }
+      state.page = 1;
+      syncSortDropdown();
+      applyFiltersAndRender();
+    });
+
+    // Clickable Signal KPI cards
+    $("kpiCardStrongBuy").addEventListener("click", () => {
+      state.kpiSignalFilter = state.kpiSignalFilter === "strong_buy" ? null : "strong_buy";
+      state.page = 1;
+      applyFiltersAndRender();
+    });
+    $("kpiCardBuyZone").addEventListener("click", () => {
+      state.kpiSignalFilter = state.kpiSignalFilter === "buy_zone" ? null : "buy_zone";
       state.page = 1;
       applyFiltersAndRender();
     });
 
     // Reset
-    $("btnReset").addEventListener("click", () => {
-      state.search = "";
-      $("searchInput").value = "";
-      state.noSpac = true;
-      state.noHalted = true;
-      state.noPref = true;
-      state.onlyNews = false;
-      applyPreset("recommended");
-    });
+    $("btnReset").addEventListener("click", resetAllFilters);
 
     // CSV
     $("btnCsv").addEventListener("click", exportCsv);
@@ -537,11 +745,15 @@
       }
     });
 
-    // Table row click
+    // Table row click + empty-state reset button
     $("stockTableBody").addEventListener("click", (e) => {
+      if (e.target.closest("#btnEmptyReset")) {
+        resetAllFilters();
+        return;
+      }
       const tr = e.target.closest("tr[data-code]");
       if (!tr) return;
-      selectStock(tr.dataset.code);
+      selectStock(tr.dataset.code, true);
     });
 
     // Chart range switcher
@@ -605,10 +817,22 @@
     state.requiredGuru = p.guru || null;
     state.requiredSignal = p.signal || null;
     state.requiredFlow = p.flowRule || null;
-    state.sort = p.sort;
+    state.kpiSignalFilter = null;
+    state.colSort = { ...(p.colSort || { col: "score", dir: "desc" }) };
     state.page = 1;
     syncControlsFromState();
     applyFiltersAndRender();
+  }
+
+  function syncSortDropdown() {
+    const sel = $("sortSelect");
+    if (!sel) return;
+    for (const [optVal, cs] of Object.entries(DROPDOWN_TO_COLSORT)) {
+      if (cs.col === state.colSort.col && cs.dir === state.colSort.dir) {
+        sel.value = optVal;
+        return;
+      }
+    }
   }
 
   function syncControlsFromState() {
@@ -621,36 +845,128 @@
 
     $("drawdownSlider").value = state.minDrawdown;
     $("drawdownVal").textContent =
-      state.minDrawdown === 0 ? "전체 (제한 없음)" : `-${state.minDrawdown}% 이하`;
+      state.minDrawdown === 0
+        ? "제한 없음 (전체)"
+        : `고점에서 ${state.minDrawdown}%↑ 빠진 종목`;
 
     $("fromLowSlider").value = state.maxFromLow;
     $("fromLowVal").textContent =
-      state.maxFromLow >= 200 ? "전체 (+200% 이하)" : `+${state.maxFromLow}% 이하`;
+      state.maxFromLow >= 200
+        ? "제한 없음 (전체)"
+        : `저점에서 +${state.maxFromLow}% 이내`;
 
     $("avgTvSlider").value = state.minAvgTv;
     $("avgTvVal").textContent =
-      state.minAvgTv === 0 ? "전체 (0억 이상)" : `${state.minAvgTv}억 이상`;
+      state.minAvgTv === 0 ? "제한 없음 (전체)" : `${state.minAvgTv}억 이상`;
 
     $("mcapSlider").value = state.minMcap;
     $("mcapVal").textContent =
-      state.minMcap === 0 ? "전체 (0억 이상)" : `${fmtEok(state.minMcap)} 이상`;
+      state.minMcap === 0 ? "제한 없음 (전체)" : `${fmtEok(state.minMcap)} 이상`;
 
     $("rsiSlider").value = state.maxRsi;
     $("rsiVal").textContent =
-      state.maxRsi >= 100 ? "전체 (100 이하)" : `${state.maxRsi} 이하`;
+      state.maxRsi >= 100 ? "제한 없음 (전체)" : `RSI ${state.maxRsi} 이하`;
 
     $("chkNoSpac").checked = state.noSpac;
     $("chkNoHalted").checked = state.noHalted;
     $("chkNoPref").checked = state.noPref;
     $("chkOnlyNews").checked = state.onlyNews;
-    $("sortSelect").value = state.sort;
+    $("chkDetailCols").checked = state.showDetailCols;
+    syncSortDropdown();
+  }
+
+  function syncColumnVisibility() {
+    const showFlowCol = Boolean(state.requiredFlow);
+    const showDetail = Boolean(state.showDetailCols);
+    $("mainStockTable")
+      .querySelectorAll("thead th.detail-col")
+      .forEach((th) => th.classList.toggle("hidden", !showDetail));
+    $("mainStockTable")
+      .querySelectorAll("thead th.flow-only-col")
+      .forEach((th) => th.classList.toggle("hidden", !showFlowCol));
+  }
+
+  function renderHeaderSortIndicators() {
+    const ths = $("mainStockTable").querySelectorAll("thead th.sortable");
+    ths.forEach((th) => {
+      const existing = th.querySelector(".sort-arrow");
+      if (existing) existing.remove();
+      const isActive = th.dataset.sortCol === state.colSort.col;
+      th.classList.toggle("sort-active", isActive);
+      if (isActive) {
+        const span = document.createElement("span");
+        span.className = "sort-arrow";
+        span.textContent = state.colSort.dir === "desc" ? "▼" : "▲";
+        th.appendChild(span);
+      }
+    });
+  }
+
+  function getFlowSortScore(s) {
+    const fl = s.flow;
+    if (!fl) return -999999;
+    const sum5d = (fl.fAmt5d || 0) + (fl.iAmt5d || 0);
+    if (state.requiredFlow === "foreign_3d") return (fl.fStreak || 0) * 10000 + (fl.fAmt5d || 0);
+    if (state.requiredFlow === "inst_3d") return (fl.iStreak || 0) * 10000 + (fl.iAmt5d || 0);
+    if (state.requiredFlow === "dual_3d") return (fl.dualStreak || 0) * 10000 + sum5d;
+    return Math.max(fl.fStreak || 0, fl.iStreak || 0) * 10000 + sum5d;
+  }
+
+  function compareStocks(a, b) {
+    const { col, dir } = state.colSort;
+    const mul = dir === "asc" ? 1 : -1;
+    let diff = 0;
+
+    switch (col) {
+      case "name":
+        diff = a.name.localeCompare(b.name, "ko-KR");
+        break;
+      case "close":
+        diff = (a.close || 0) - (b.close || 0);
+        break;
+      case "posPct":
+        diff = (a.posPct ?? 999) - (b.posPct ?? 999);
+        break;
+      case "fstreak":
+        diff = getFlowSortScore(a) - getFlowSortScore(b);
+        break;
+      case "drawdownPct":
+        diff = (a.drawdownPct ?? 0) - (b.drawdownPct ?? 0);
+        break;
+      case "fromLowPct":
+        diff = (a.fromLowPct ?? 999) - (b.fromLowPct ?? 999);
+        break;
+      case "rrRatio":
+        diff = ((a.action && a.action.rrRatio) || 0) - ((b.action && b.action.rrRatio) || 0);
+        break;
+      case "signal": {
+        const ra = SIGNAL_META[a.action?.signal]?.rank ?? -1;
+        const rb = SIGNAL_META[b.action?.signal]?.rank ?? -1;
+        diff = ra - rb || (a.score || 0) - (b.score || 0);
+        break;
+      }
+      case "avgTv20Eok":
+        diff = (a.avgTv20Eok || 0) - (b.avgTv20Eok || 0);
+        break;
+      case "guru":
+        diff = (a.guruCount || 0) - (b.guruCount || 0) || (a.score || 0) - (b.score || 0);
+        break;
+      case "score":
+      default:
+        // Strictly monotonic on displayed `score`, tie-broken by 20d avg trading value
+        diff = (a.score || 0) - (b.score || 0);
+        break;
+    }
+
+    if (diff !== 0) return diff * mul;
+    return (b.avgTv20Eok || 0) - (a.avgTv20Eok || 0);
   }
 
   function applyFiltersAndRender() {
     const q = state.search;
     const hasSearch = q.length > 0;
 
-    let list = state.stocks.filter((s) => {
+    const baseList = state.stocks.filter((s) => {
       if (hasSearch) {
         const hit =
           s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
@@ -668,11 +984,12 @@
       if (state.requiredTag && !(s.tags && s.tags.includes(state.requiredTag))) {
         return false;
       }
-      if (
-        state.requiredGuru &&
-        !(s.guruTags && s.guruTags.includes(state.requiredGuru))
-      ) {
-        return false;
+      if (state.requiredGuru) {
+        if (state.requiredGuru === "ANY") {
+          if (!s.guruTags || s.guruTags.length === 0) return false;
+        } else if (!(s.guruTags && s.guruTags.includes(state.requiredGuru))) {
+          return false;
+        }
       }
       if (
         state.requiredSignal &&
@@ -704,96 +1021,90 @@
       return true;
     });
 
-    list.sort((a, b) => {
-      switch (state.sort) {
-        case "guru_desc":
-          return (b.guruCount || 0) - (a.guruCount || 0) || b.score - a.score;
-        case "rr_desc":
-          return ((b.action && b.action.rrRatio) || 0) - ((a.action && a.action.rrRatio) || 0);
-        case "graham_desc":
-          return (
-            ((b.fund && b.fund.grahamMos) ?? -9999) -
-            ((a.fund && a.fund.grahamMos) ?? -9999)
-          );
-        case "peg_asc": {
-          const pa = a.fund && a.fund.peg > 0 ? a.fund.peg : 9999;
-          const pb = b.fund && b.fund.peg > 0 ? b.fund.peg : 9999;
-          return pa - pb;
-        }
-        case "roe_desc":
-          return (
-            ((b.fund && b.fund.roe) ?? -9999) - ((a.fund && a.fund.roe) ?? -9999)
-          );
-        case "fstreak_desc":
-          return (
-            ((b.flow && b.flow.fStreak) ?? -99) - ((a.flow && a.flow.fStreak) ?? -99) ||
-            ((b.flow && b.flow.fAmt5d) ?? -9999) - ((a.flow && a.flow.fAmt5d) ?? -9999)
-          );
-        case "istreak_desc":
-          return (
-            ((b.flow && b.flow.iStreak) ?? -99) - ((a.flow && a.flow.iStreak) ?? -99) ||
-            ((b.flow && b.flow.iAmt5d) ?? -9999) - ((a.flow && a.flow.iAmt5d) ?? -9999)
-          );
-        case "flow5d_desc": {
-          const ba = b.flow ? (b.flow.fAmt5d || 0) + (b.flow.iAmt5d || 0) : -99999;
-          const aa = a.flow ? (a.flow.fAmt5d || 0) + (a.flow.iAmt5d || 0) : -99999;
-          return ba - aa;
-        }
-        case "volratio_desc":
-          return (b.volRatio || 0) - (a.volRatio || 0);
-        case "drawdown_asc":
-          return a.drawdownPct - b.drawdownPct;
-        case "fromlow_asc":
-          return a.fromLowPct - b.fromLowPct;
-        case "sup_asc":
-          return Math.abs(a.distSupPct) - Math.abs(b.distSupPct);
-        case "tv_desc":
-          return b.avgTv20Eok - a.avgTv20Eok;
-        case "mcap_desc":
-          return b.marketCapEok - a.marketCapEok;
-        case "rsi_asc":
-          return (a.rsi14 ?? 999) - (b.rsi14 ?? 999);
-        case "change_desc":
-          return b.changePct - a.changePct;
-        case "score_desc":
-        default:
-          return (
-            b.score +
-            (b.guruCount || 0) * 5 -
-            (a.score + (a.guruCount || 0) * 5) ||
-            b.avgTv20Eok - a.avgTv20Eok
-          );
-      }
-    });
+    state.baseFiltered = baseList;
 
+    const list = state.kpiSignalFilter
+      ? baseList.filter((s) => s.action && s.action.signal === state.kpiSignalFilter)
+      : [...baseList];
+
+    list.sort(compareStocks);
     state.filtered = list;
+
+    // Trust fix: clear detail panel if filtered result is empty
+    if (list.length === 0 && state.selectedCode !== null) {
+      clearSelectedDetail();
+    }
+
+    syncColumnVisibility();
+    renderHeaderSortIndicators();
     renderKpis();
     renderTable();
   }
 
   function renderKpis() {
-    const list = state.filtered;
-    const total = list.length;
-    const kospi = list.filter((s) => s.market === "KOSPI").length;
+    const base = state.baseFiltered;
+    const total = state.filtered.length;
+    const kospi = state.filtered.filter((s) => s.market === "KOSPI").length;
     const kosdaq = total - kospi;
 
     $("kpiMatched").textContent = `${fmtNum(total)}종목`;
     $("kpiMarketSplit").textContent = `KOSPI ${fmtNum(kospi)} · KOSDAQ ${fmtNum(kosdaq)}`;
 
-    if (total === 0) {
-      $("kpiAvgDD").textContent = "-";
-      $("kpiAvgFromLow").textContent = "-";
-      $("kpiAvgTv").textContent = "-";
-      return;
+    const strongCnt = base.filter((s) => s.action?.signal === "strong_buy").length;
+    const buyCnt = base.filter((s) => s.action?.signal === "buy_zone").length;
+    const guruCnt = base.filter((s) => (s.guruCount || 0) > 0).length;
+    const flowCnt = base.filter(
+      (s) => (s.flow?.fStreak || 0) >= 3 || (s.flow?.iStreak || 0) >= 3
+    ).length;
+    const guruOrFlowCnt = base.filter(
+      (s) =>
+        (s.guruCount || 0) > 0 ||
+        (s.flow?.fStreak || 0) >= 3 ||
+        (s.flow?.iStreak || 0) >= 3
+    ).length;
+
+    $("kpiStrongBuy").textContent = `${fmtNum(strongCnt)}종목`;
+    $("kpiBuyZone").textContent = `${fmtNum(buyCnt)}종목`;
+    $("kpiGuruFlow").textContent = `${fmtNum(guruOrFlowCnt)}종목`;
+    $("kpiGuruFlowSub").textContent = `거장 ${fmtNum(guruCnt)}개 · 3일↑수급 ${fmtNum(flowCnt)}개`;
+
+    $("kpiCardStrongBuy").classList.toggle("active-kpi", state.kpiSignalFilter === "strong_buy");
+    $("kpiCardBuyZone").classList.toggle("active-kpi", state.kpiSignalFilter === "buy_zone");
+  }
+
+  function formatGuruBadgesForTable(s) {
+    const gurus = s.guruTags || [];
+    if (gurus.length === 0) return "";
+    const fullNames = gurus.map((g) => GURU_META[g]?.full || g).join(", ");
+    if (gurus.length <= 2) {
+      return gurus
+        .map(
+          (g) =>
+            `<span class="guru-mini" title="${escapeHtml(fullNames)}">${GURU_META[g]?.short || g}</span>`
+        )
+        .join("");
     }
+    return `<span class="guru-mini" title="충족 거장: ${escapeHtml(fullNames)}">거장 ${gurus.length}/4</span>`;
+  }
 
-    const avgDD = list.reduce((acc, s) => acc + s.drawdownPct, 0) / total;
-    const avgLow = list.reduce((acc, s) => acc + s.fromLowPct, 0) / total;
-    const avgTv = list.reduce((acc, s) => acc + s.avgTv20Eok, 0) / total;
-
-    $("kpiAvgDD").textContent = fmtPct(avgDD, false);
-    $("kpiAvgFromLow").textContent = fmtPct(avgLow, true);
-    $("kpiAvgTv").textContent = fmtEok(avgTv);
+  function formatFlowCellHtml(s) {
+    const fl = s.flow;
+    if (!fl) return `<div class="sup-sub">-</div>`;
+    const parts = [];
+    if (fl.dualStreak >= 2) {
+      parts.push(`<span class="flow-badge fb-dual">쌍끌이 ${fl.dualStreak}일</span>`);
+    } else {
+      if (fl.fStreak >= 2) parts.push(`<span class="flow-badge fb-buy">외인 ${fl.fStreak}일</span>`);
+      if (fl.iStreak >= 2) parts.push(`<span class="flow-badge fb-buy">기관 ${fl.iStreak}일</span>`);
+    }
+    const sum5d =
+      fl.fAmt5d != null && fl.iAmt5d != null
+        ? Math.round((fl.fAmt5d + fl.iAmt5d) * 10) / 10
+        : null;
+    const sumCls = sum5d > 0 ? "text-up" : sum5d < 0 ? "text-down" : "";
+    return `
+      <div>${parts.join(" ") || `<span class="sup-sub">혼조</span>`}</div>
+      <div class="sup-sub ${sumCls}">5일 ${fmtSignedEok(sum5d)}</div>`;
   }
 
   function renderTable() {
@@ -811,15 +1122,23 @@
     $("btnPrevPage").disabled = state.page <= 1;
     $("btnNextPage").disabled = state.page >= totalPages;
 
+    const showDetail = Boolean(state.showDetailCols);
+    const showFlowCol = Boolean(state.requiredFlow);
+    const visibleColCount = 5 + (showDetail ? 4 : 0) + (showFlowCol ? 1 : 0);
+
     if (slice.length === 0) {
       $("stockTableBody").innerHTML = `
         <tr>
-          <td colspan="9" class="empty-cell">
-            현재 필터 조건에 해당하는 종목이 없습니다. 슬라이더를 완화하거나 <strong>필터 초기화</strong>를 눌러보세요.
+          <td colspan="${visibleColCount}" class="empty-cell">
+            <div>현재 필터·검색 조건에 해당하는 종목이 없습니다.</div>
+            <button type="button" id="btnEmptyReset" class="bt-run-btn" style="margin-top:10px;">필터 초기화</button>
           </td>
         </tr>`;
       return;
     }
+
+    const detCls = showDetail ? "" : " hidden";
+    const flowCls = showFlowCol ? "" : " hidden";
 
     const rowsHtml = slice
       .map((s) => {
@@ -840,7 +1159,7 @@
 
         const fl = s.flow;
         let flowBadgeHtml = "";
-        if (fl) {
+        if (!showFlowCol && fl) {
           if (fl.dualStreak >= 3) {
             flowBadgeHtml = `<span class="flow-badge fb-dual">쌍끌이 ${fl.dualStreak}일</span>`;
           } else if (fl.fStreak >= 3) {
@@ -849,10 +1168,7 @@
             flowBadgeHtml = `<span class="flow-badge fb-buy">기관 ${fl.iStreak}일↑</span>`;
           }
         }
-        const guruHtml = (s.guruTags || [])
-          .slice(0, 2)
-          .map((g) => `<span class="guru-mini">${GURU_META[g]?.short || g}</span>`)
-          .join("");
+        const guruHtml = formatGuruBadgesForTable(s);
         const pat = PATTERN_META[s.pattern] || PATTERN_META.other;
         const badgeHtml =
           flowBadgeHtml +
@@ -865,7 +1181,7 @@
 
         return `
           <tr data-code="${s.code}" class="${selectedCls}">
-            <td>
+            <td class="sticky-col">
               <div class="stock-name-cell">
                 <div class="stock-name-top">
                   <span class="mkt-tag mkt-${s.market}">${s.market === "KOSPI" ? "KP" : "KQ"}</span>
@@ -883,7 +1199,7 @@
             </td>
             <td class="range-col">
               <div class="range-bar-wrap">
-                <div class="range-track" title="52주 위치 ${s.posPct}% (초록 영역: 지지/매수 구간)">
+                <div class="range-track" title="52주 위치 ${s.posPct}% · 고점 대비 ${fmtPct(s.drawdownPct, false)} · 저점 대비 ${fmtPct(s.fromLowPct, true)}">
                   <div class="range-sup-band" style="left:${supStart.toFixed(1)}%;width:${Math.max(4, supEnd - supStart).toFixed(1)}%"></div>
                   <div class="range-dot" style="left:${curPos.toFixed(1)}%"></div>
                 </div>
@@ -893,16 +1209,17 @@
                 </div>
               </div>
             </td>
-            <td class="num text-down">${fmtPct(s.drawdownPct, false)}</td>
-            <td class="num text-emerald">${fmtPct(s.fromLowPct, true)}</td>
-            <td class="num">
+            <td class="num flow-only-col${flowCls}">${formatFlowCellHtml(s)}</td>
+            <td class="num detail-col${detCls} text-down">${fmtPct(s.drawdownPct, false)}</td>
+            <td class="num detail-col${detCls} text-emerald">${fmtPct(s.fromLowPct, true)}</td>
+            <td class="num detail-col${detCls}">
               <div class="sup-text">${fmtNum(act.buyLow ?? s.supLow)}~${fmtNum(act.buyHigh ?? s.supHigh)}</div>
               <div class="sup-sub">${rrText}</div>
             </td>
             <td class="num">
               <span class="signal-badge ${sig.cls}">${sig.label}</span>
             </td>
-            <td class="num">
+            <td class="num detail-col${detCls}">
               <div>${fmtEok(s.avgTv20Eok)}</div>
               <div class="sup-sub">${fmtEok(s.marketCapEok)}</div>
             </td>
@@ -914,10 +1231,16 @@
     $("stockTableBody").innerHTML = rowsHtml;
   }
 
-  async function selectStock(code) {
+  async function selectStock(code, userInitiated = false) {
     const stock = state.stockByCode.get(code);
     if (!stock) return;
+
+    // Immediately clear previous stock's chart before awaiting shard load (prevents mismatch!)
+    destroyChart();
+
     state.selectedCode = code;
+    syncUrlCode(code);
+    pushRecentViewed(stock);
 
     document.querySelectorAll("#stockTableBody tr.selected").forEach((tr) => {
       tr.classList.remove("selected");
@@ -941,47 +1264,39 @@
       stock.changePct > 0 ? "text-up" : stock.changePct < 0 ? "text-down" : ""
     }`;
 
-    const guruBadges = (stock.guruTags || [])
-      .map((g) => `<span class="guru-mini">✓ ${GURU_META[g]?.full || g}</span>`)
-      .join("");
+    // Detail header shows chart pattern tags only (Guru Scorecard below is single source of truth)
     const tagBadges = (stock.tags || [])
       .map((t) => {
         const m = PATTERN_META[t];
         return m ? `<span class="pattern-mini ${m.cls}">${m.label}</span>` : "";
       })
       .join("");
-    $("dTags").innerHTML =
-      guruBadges + tagBadges || `<span class="pattern-mini">일반 구간</span>`;
+    $("dTags").innerHTML = tagBadges || `<span class="pattern-mini">일반 구간</span>`;
 
-    // Render Action Plan (Buy / Stop / Target 1 / Target 2)
-    renderActionPlan(stock);
-
-    // Render Investor Flow & Volume Section
-    renderFlowSection(stock);
-
-    // Render 4-Guru Scorecard
-    renderGuruScorecard(stock);
-
-    // Diagnosis
-    $("dDiagnosis").innerHTML = buildDiagnosis(stock);
-
-    // Core Metrics
-    $("dHigh52").textContent = `${fmtWon(stock.high52w)} (${fmtPct(stock.drawdownPct, false)})`;
-    $("dHigh52Date").textContent = `${stock.high52wDate} (${stock.daysSinceHigh}거래일 전)`;
-    $("dLow52").textContent = `${fmtWon(stock.low52w)} (${fmtPct(stock.fromLowPct, true)})`;
-    $("dLow52Date").textContent = `${stock.low52wDate} (${stock.daysSinceLow}거래일 전)`;
-
-    $("dSupLabel").textContent = `1차 지지구간 (${stock.supLabel})`;
-    $("dSupRange").textContent = `${fmtNum(stock.supLow)} ~ ${fmtNum(stock.supHigh)}원`;
-    $("dSupDist").textContent = `중단 대비 ${fmtPct(stock.distSupPct, true)} · 20일 거래대금 ${fmtEok(stock.avgTv20Eok)}`;
-
+    // Compact 1-line technical strip (replaces redundant 4-box repetition)
     const maParts = [
       stock.distMa20Pct != null ? `20일 ${fmtPct(stock.distMa20Pct, true)}` : null,
       stock.distMa60Pct != null ? `60일 ${fmtPct(stock.distMa60Pct, true)}` : null,
     ].filter(Boolean);
-    $("dMaSummary").textContent = maParts.join(" / ") || "-";
-    $("dRsiSummary").textContent =
-      `RSI(14) ${stock.rsi14 ?? "-"} · 시가총액 ${fmtEok(stock.marketCapEok)}`;
+    $("dTechStrip").innerHTML = `
+      <span>52주 최고 <b>${fmtWon(stock.high52w)}</b> (${stock.high52wDate.slice(5)}, ${fmtPct(stock.drawdownPct, false)})</span>
+      <span>52주 최저 <b>${fmtWon(stock.low52w)}</b> (${stock.low52wDate.slice(5)}, ${fmtPct(stock.fromLowPct, true)})</span>
+      <span>이평 <b>${maParts.join(" / ") || "-"}</b></span>
+      <span>RSI <b>${stock.rsi14 ?? "-"}</b></span>
+      <span>시총 <b>${fmtEok(stock.marketCapEok)}</b> · 거래대금 <b>${fmtEok(stock.avgTv20Eok)}</b></span>
+    `;
+
+    // Action Plan (Single source of truth for Buy / Stop / Target 1 / Target 2)
+    renderActionPlan(stock);
+
+    // Investor Flow & Volume Section
+    renderFlowSection(stock);
+
+    // 4-Guru Scorecard
+    renderGuruScorecard(stock);
+
+    // Concise Interpretation (without repeating price ranges)
+    $("dDiagnosis").innerHTML = buildDiagnosis(stock);
 
     // External links
     const naverMain = `https://finance.naver.com/item/main.naver?code=${stock.code}`;
@@ -990,14 +1305,18 @@
     const tvChart = `https://kr.tradingview.com/chart/?symbol=KRX:${stock.code}`;
 
     $("dExtLinks").innerHTML = `
+      <a class="ext-btn" href="./sell.html?code=${stock.code}">매도 진단</a>
       <a class="ext-btn" href="${naverMain}" target="_blank" rel="noopener noreferrer">네이버 증권</a>
-      <a class="ext-btn" href="${naverNews}" target="_blank" rel="noopener noreferrer">뉴스·공시</a>
       <a class="ext-btn" href="${dartSearch}" target="_blank" rel="noopener noreferrer">DART 공시</a>
       <a class="ext-btn" href="${tvChart}" target="_blank" rel="noopener noreferrer">트레이딩뷰</a>
     `;
     $("dMoreNewsLink").href = naverNews;
 
     renderNews(stock, naverNews);
+
+    if (userInitiated && window.innerWidth <= 1280) {
+      $("detailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
     $("chartLoading").classList.remove("hidden");
     try {
@@ -1006,10 +1325,13 @@
       activeCandles = candles;
       renderChart(stock, candles);
     } catch (err) {
+      if (state.selectedCode !== code) return;
       $("chartContainer").innerHTML =
         `<div class="chart-loading">차트 데이터를 불러오지 못했습니다 (${escapeHtml(err.message)})</div>`;
     } finally {
-      $("chartLoading").classList.add("hidden");
+      if (state.selectedCode === code) {
+        $("chartLoading").classList.add("hidden");
+      }
     }
   }
 
@@ -1023,17 +1345,22 @@
     $("dRrBadge").textContent =
       a.rrRatio != null ? `손익비 1 : ${a.rrRatio.toFixed(2)}` : "손익비 -";
 
-    $("dBuyZone").textContent = `${fmtNum(a.buyLow)} ~ ${fmtNum(a.buyHigh)}원`;
-    const inBuy = s.close <= a.buyHigh * 1.03;
+    const buyLow = a.buyLow ?? s.supLow;
+    const buyHigh = a.buyHigh ?? s.supHigh;
+    $("dSupLabel").textContent = `분할 매수 구간 (${s.supLabel})`;
+    $("dBuyZone").textContent = `${fmtNum(buyLow)} ~ ${fmtNum(buyHigh)}원`;
+    const inBuy = s.close <= buyHigh * 1.03;
     $("dBuySub").textContent = inBuy
       ? "현재가 분할 매수 가능 구간"
-      : `상단 대비 ${fmtPct(((s.close - a.buyHigh) / Math.max(1, a.buyHigh)) * 100, true)} (눌림 대기)`;
+      : `매수상단 대비 ${fmtPct(((s.close - buyHigh) / Math.max(1, buyHigh)) * 100, true)} (눌림 대기)`;
 
     $("dStopLoss").textContent = fmtWon(a.stopLoss);
-    $("dStopSub").textContent = `현재가 대비 -${(a.downsideSlPct ?? 0).toFixed(1)}% (이탈 시 리스크 관리)`;
+    const slVsBuy = buyLow > 0 ? ((a.stopLoss - buyLow) / buyLow) * 100 : -7.0;
+    const slVsCur = s.close > 0 ? ((a.stopLoss - s.close) / s.close) * 100 : -(a.downsideSlPct ?? 0);
+    $("dStopSub").textContent = `매수하단 대비 ${slVsBuy.toFixed(1)}% · 현재가 대비 ${slVsCur.toFixed(1)}%`;
 
     $("dTarget1").textContent = fmtWon(a.target1);
-    $("dTarget1Sub").textContent = `현재가 대비 ${fmtPct(a.upsideT1Pct, true)} (1차 50% 분할 익절)`;
+    $("dTarget1Sub").textContent = `현재가 대비 ${fmtPct(a.upsideT1Pct, true)} (1차 50% 익절)`;
 
     const t2Pct = ((a.target2 - s.close) / Math.max(1, s.close)) * 100;
     $("dTarget2").textContent = fmtWon(a.target2);
@@ -1042,24 +1369,12 @@
       : `현재가 대비 ${fmtPct(t2Pct, true)} (중기 추세 익절)`;
   }
 
-  function fmtSignedQty(q) {
-    if (q == null || Number.isNaN(q)) return "-";
-    const sign = q > 0 ? "+" : "";
-    return `${sign}${Math.round(q).toLocaleString("ko-KR")}`;
-  }
-
-  function fmtSignedEok(v) {
-    if (v == null || Number.isNaN(v)) return "-";
-    const sign = v > 0 ? "+" : "";
-    return `${sign}${Number(v).toFixed(1)}억`;
-  }
-
   function streakBadgeHtml(streak, prefix) {
     if (!streak) return `<span class="pattern-mini">연속 없음</span>`;
     if (streak > 0) {
-      return `<span class="flow-badge fb-buy">${prefix} ${streak}일 연속순매수</span>`;
+      return `<span class="flow-badge fb-buy">${prefix}${streak}일 연속순매수</span>`;
     }
-    return `<span class="flow-badge fb-sell">${prefix} ${Math.abs(streak)}일 연속순매도</span>`;
+    return `<span class="flow-badge fb-sell">${prefix}${Math.abs(streak)}일 연속순매도</span>`;
   }
 
   function renderFlowSection(s) {
@@ -1074,7 +1389,8 @@
     if (!fl && (!rows || !rows.length)) {
       subEl.textContent = "수급 데이터 미수집 종목 (상위 1,200개 대상)";
       kpiEl.innerHTML = "";
-      hoverEl.textContent = "이 종목은 사전 수집 대상 외 종목입니다. 아래 네이버 증권 버튼에서 투자자별 매매동향을 확인하세요.";
+      hoverEl.textContent =
+        "이 종목은 사전 수집 대상 외 종목입니다. 아래 네이버 증권 버튼에서 투자자별 매매동향을 확인하세요.";
       chartEl.innerHTML = `<div class="chart-loading" style="position:static;height:100%;">수급 데이터 없음</div>`;
       tbodyEl.innerHTML = `<tr><td colspan="7" class="empty-cell" style="padding:16px !important;">수급 데이터 없음</td></tr>`;
       return;
@@ -1088,10 +1404,17 @@
         ? Math.round((fl.fAmt5d + fl.iAmt5d) * 10) / 10
         : null;
 
-    subEl.textContent =
-      rows && rows.length
-        ? `최근 ${rows.length}거래일 (${formatYmd(rows[0][0]).slice(5)} ~ ${formatYmd(rows[rows.length - 1][0]).slice(5)})`
-        : "최근 5~20거래일 수급 요약";
+    if (rows && rows.length) {
+      const latestYmd = formatYmd(rows[rows.length - 1][0]);
+      const marketDate = (state.meta?.updatedLabel || "").slice(0, 10);
+      if (marketDate && latestYmd < marketDate) {
+        subEl.textContent = `전일 확정 수급 기준 (${latestYmd} 마감 · 장중 당일 수급은 장후 집계)`;
+      } else {
+        subEl.textContent = `확정 수급 기준 (${formatYmd(rows[0][0]).slice(5)} ~ ${latestYmd.slice(5)} · ${rows.length}거래일)`;
+      }
+    } else {
+      subEl.textContent = "확정 수급 기준 (최근 5~20거래일)";
+    }
 
     const latestRow = rows && rows.length ? rows[rows.length - 1] : null;
     const latestVol = latestRow ? latestRow[1] : null;
@@ -1149,7 +1472,6 @@
       return;
     }
 
-    // Default hover bar shows latest trading day
     const renderHoverRow = (r) => {
       const fEok = ((r[2] * r[5]) / 1e8).toFixed(1);
       const iEok = ((r[3] * r[5]) / 1e8).toFixed(1);
@@ -1163,10 +1485,8 @@
     };
     renderHoverRow(latestRow);
 
-    // Draw interactive SVG graph for selected tab
     renderFlowSvg(chartEl, rows, state.flowTab, renderHoverRow);
 
-    // Render recent 10 trading days table (newest first)
     const recent10 = [...rows].reverse().slice(0, 10);
     tbodyEl.innerHTML = recent10
       .map((r) => {
@@ -1226,7 +1546,6 @@
 
         svgBody += `<rect x="${(cx - barW - 0.5).toFixed(1)}" y="${fY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, fH).toFixed(1)}" fill="${fColor}" rx="1"/>`;
         svgBody += `<rect x="${(cx + 0.5).toFixed(1)}" y="${iY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, iH).toFixed(1)}" fill="${iColor}" rx="1"/>`;
-        // Invisible hover hitbox
         svgBody += `<rect class="flow-hit" data-fidx="${i}" x="${(padL + i * slotW).toFixed(1)}" y="${padT}" width="${slotW.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
       });
     } else if (mode === "volume") {
@@ -1249,7 +1568,6 @@
       });
       svgBody += `<line x1="${padL}" y1="${avgY.toFixed(1)}" x2="${W - padR}" y2="${avgY.toFixed(1)}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4 3"/>`;
     } else {
-      // 20-day cumulative net buy lines (foreign vs inst)
       legendHtml = `<div class="flow-legend">
         <span><b style="color:#f04452;">━</b> 외국인 20일 누적 (주)</span>
         <span><b style="color:#38bdf8;">━</b> 기관 20일 누적 (주)</span>
@@ -1282,7 +1600,6 @@
       });
     }
 
-    // X-axis date ticks (first, middle, last)
     const tickIdxs = [...new Set([0, Math.floor((n - 1) / 2), n - 1])];
     tickIdxs.forEach((ti) => {
       const tx = padL + ti * slotW + slotW / 2;
@@ -1315,7 +1632,6 @@
       $("dFundSummary").textContent = parts.join(" · ") || "재무 요약 정보 없음";
     }
 
-    // 1. Graham
     const gPass = tags.has("graham");
     const gMetric =
       f && f.grahamNum
@@ -1328,7 +1644,6 @@
         ? `매수 ≤ ${fmtWon(Math.round(f.grahamNum * 0.78))} · 매도 ≥ ${fmtWon(Math.round(f.grahamNum * 1.05))}`
         : "기준: PER≤15, PBR≤1.5, 안전마진 20%+";
 
-    // 2. Lynch
     const lPass = tags.has("lynch");
     const lMetric =
       f && f.peg != null
@@ -1341,7 +1656,6 @@
         ? `매수(PEG≤0.8) ${fmtWon(Math.round(f.lynchFair * 0.8))} · 매도 ${fmtWon(Math.round(f.lynchFair * 1.4))}`
         : "기준: PEG≤1.0, EPS성장 12%+, 부채≤130%";
 
-    // 3. Buffett
     const bPass = tags.has("buffett");
     const bMetric =
       f && (f.roe != null || f.opm != null)
@@ -1352,7 +1666,6 @@
         ? `해자 추정가 ${fmtWon(f.buffettFair)} (할인 매수 ≤ ${fmtWon(Math.round(f.buffettFair * 0.82))})`
         : "기준: ROE≥13%, 영업이익률≥10%, 부채≤100%";
 
-    // 4. O'Neil / Weinstein
     const oPass = tags.has("oneil");
     let flowStr = "수급 데이터 없음";
     if (f && (f.foreignNet5d != null || f.instNet5d != null)) {
@@ -1361,7 +1674,7 @@
       flowStr = f.bothBuying ? "외인·기관 5일 쌍끌이 순매수" : `${fDir} · ${iDir}`;
     }
     const oMetric = `20일선 ${fmtPct(s.distMa20Pct, true)} · ${flowStr}`;
-    const oGuide = `손절 -7~8%(${fmtWon(s.action?.stopLoss)}) · 1차 익절 ${fmtWon(s.action?.target1)}`;
+    const oGuide = `손절 ${fmtWon(s.action?.stopLoss)} (매수하단 기준 -7%) · 1차 익절 ${fmtWon(s.action?.target1)}`;
 
     const cards = [
       { name: "🏛️ 벤저민 그레이엄", pass: gPass, metric: gMetric, guide: gGuide },
@@ -1387,32 +1700,36 @@
 
   function buildDiagnosis(s) {
     const parts = [];
-    parts.push(
-      `<strong>${escapeHtml(s.name)}</strong>은(는) 52주 최고가(${fmtWon(s.high52w)}) 대비 ` +
-        `<strong>${fmtPct(s.drawdownPct, false)}</strong> 조정받았고, 52주 최저가(${fmtWon(s.low52w)}) 대비 ` +
-        `<strong>${fmtPct(s.fromLowPct, true)}</strong> 구간(연중 레인지 하위 ${s.posPct}%)입니다.`
-    );
-
-    if (s.guruTags && s.guruTags.length > 0) {
-      const names = s.guruTags.map((g) => GURU_META[g]?.full || g).join(", ");
-      parts.push(`<strong>${escapeHtml(names)}</strong> 기준을 충족합니다.`);
-    }
-
     const a = s.action;
     if (a) {
       if (a.signal === "strong_buy") {
         parts.push(
-          `현재가는 분할 매수 구간(${fmtNum(a.buyLow)}~${fmtNum(a.buyHigh)}원) 부근이며 1차 목표가 대비 손익비가 <strong>1:${a.rrRatio.toFixed(1)}</strong>로 유리합니다.`
+          `<strong>${escapeHtml(s.name)}</strong>은(는) 연중 레인지 하위 ${s.posPct}% 부근의 분할 매수 가능 구간이며 1차 익절 대비 손익비가 <strong>1:${a.rrRatio.toFixed(1)}</strong>로 유리합니다.`
+        );
+      } else if (a.signal === "buy_zone") {
+        parts.push(
+          `<strong>${escapeHtml(s.name)}</strong>은(는) 바닥 지지대 인근(연중 위치 ${s.posPct}%)에서 분할 매수 관심을 둘 만한 구간입니다.`
         );
       } else if (a.signal === "take_profit") {
         parts.push(
-          `단기 과열(RSI ${s.rsi14 ?? "-"}) 또는 상단 구간에 진입해 신규 추격보다는 <strong>분할 익절·추세 보호</strong>가 유리합니다.`
+          `<strong>${escapeHtml(s.name)}</strong>은(는) 단기 과열(RSI ${s.rsi14 ?? "-"}) 또는 상단 구간에 진입해 신규 추격보다 보유자 중심의 분할 익절 점검이 적합합니다.`
         );
-      } else if (s.close > a.buyHigh * 1.12) {
+      } else if (s.close > (a.buyHigh ?? s.supHigh) * 1.12) {
         parts.push(
-          `이미 바닥 지지대(${fmtNum(a.buyLow)}~${fmtNum(a.buyHigh)}원)에서 반등한 상태이므로 추격 매수보다 눌림 시 분할 접근이 안전합니다.`
+          `<strong>${escapeHtml(s.name)}</strong>은(는) 1차 지지대에서 이미 반등한 구간이므로 추격 매수보다 눌림 확인 후 분할 접근이 안전합니다.`
+        );
+      } else {
+        parts.push(
+          `<strong>${escapeHtml(s.name)}</strong>은(는) 현재 연중 레인지 ${s.posPct}% 위치에서 추세 및 지지선 유지 여부를 지켜볼 구간입니다.`
         );
       }
+    }
+
+    if (s.guruTags && s.guruTags.length > 0) {
+      parts.push(`거장 4대 전략 중 <strong>${s.guruTags.length}개</strong>를 통과했습니다.`);
+    }
+    if (s.flow?.dualStreak >= 3) {
+      parts.push(`최근 외국인·기관 <strong>${s.flow.dualStreak}일 연속 쌍끌이 순매수</strong>가 유입 중입니다.`);
     }
     return parts.join(" ");
   }
@@ -1446,7 +1763,9 @@
     const shardId = stock.shard;
     if (!state.shardCache.has(shardId)) {
       const shardName = String(shardId).padStart(2, "0");
-      const res = await fetch(`./data/charts/shard_${shardName}.json`);
+      const res = await fetch(`./data/charts/shard_${shardName}.json?t=${Date.now()}`, {
+        cache: "no-store",
+      });
       if (!res.ok) throw new Error(`shard_${shardName} HTTP ${res.status}`);
       const json = await res.json();
       state.shardCache.set(shardId, json);

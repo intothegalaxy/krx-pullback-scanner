@@ -13,9 +13,9 @@
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261230" />
+  <link rel="stylesheet" href="./styles.css?v=20261230c" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
-  <script src="./sell.js?v=20261230" defer></script>
+  <script src="./sell.js?v=20261230c" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -23,8 +23,8 @@
       <div class="brand">
         <div class="brand-mark brand-mark-sell" aria-hidden="true">SELL</div>
         <div>
-          <h1>KRX 매도 타이밍 진단기</h1>
-          <p class="subtitle">내 보유종목 익절·트레일링 스탑·손절 진단 &amp; 전 종목 과열·추세이탈 스캐너</p>
+          <h1>KRX 보유종목 매도 진단기</h1>
+          <p class="subtitle">내 평단가 기준 분할 익절 · 트레일링 스탑 · 기계적 손절선 자동 계산</p>
         </div>
       </div>
 
@@ -45,7 +45,7 @@
     <section class="sell-portfolio-card" aria-label="내 보유종목 매도 진단">
       <div class="bt-section-header" style="padding:0 0 12px;border-bottom:1px solid var(--border-soft);margin-bottom:12px;">
         <div>
-          <h2>1. 내 보유종목 매도 타이밍 진단 (브라우저 자동 저장)</h2>
+          <h2>1. 내 보유종목 매도 진단 (핵심 기능 · 브라우저 자동 저장)</h2>
           <p class="bt-section-sub">
             보유 중인 종목과 <strong>평단가</strong>를 입력하면 현재 수익률, <strong>분할 익절가(1·2차) · 트레일링 스탑(고점 -10%) · 기계적 손절선(-8%) · 거장 적정가 초과 · 추세/수급 이탈</strong>을 자동 진단합니다.
           </p>
@@ -97,7 +97,7 @@
         <table class="stock-table">
           <thead>
             <tr>
-              <th>보유종목</th>
+              <th class="sticky-col">보유종목</th>
               <th class="num">평단가 / 현재가</th>
               <th class="num">수익률 / 평가손익</th>
               <th class="num">매도 판정</th>
@@ -119,9 +119,9 @@
       <div class="table-panel">
         <div class="bt-section-header">
           <div>
-            <h2>2. 전 종목 매도 · 과열 · 추세이탈 스캐너</h2>
+            <h2>2. 보유 외 참고 — 전 종목 과열 · 추세이탈 목록</h2>
             <p class="bt-section-sub">
-              코스피·코스닥 전 종목 중 현재 <strong>익절 고려(과열)</strong> 또는 <strong>리스크 관리(이탈·쌍매도)</strong> 신호가 포착된 종목
+              보유종목 외 참고용으로, 현재 <strong>단기 과열(익절 경계)</strong>·<strong>추세 이탈</strong>·<strong>쌍매도</strong> 신호가 포착된 종목을 분류합니다.
             </p>
           </div>
           <div class="bt-trade-controls">
@@ -139,30 +139,37 @@
             🔥 단기 과열 · 분할 익절
           </button>
           <button type="button" class="preset-btn guru-btn" data-spreset="guru_overvalued">
-            🏛️ 거장 적정가 초과 (차익실현)
+            🏛️ 거장 적정가 초과
           </button>
           <button type="button" class="preset-btn" data-spreset="trend_break">
-            📉 추세선(20·60일) 이탈 경고
+            📉 추세선(20·60일) 이탈
           </button>
           <button type="button" class="preset-btn" data-spreset="dual_sell">
-            ⚠️ 외인·기관 쌍매도 + 약세
+            ⚠️ 외인·기관 쌍매도
           </button>
           <button type="button" class="preset-btn" data-spreset="all_sell_risk">
-            전체 매도점수 높은순
+            전체 매도위험 순
           </button>
         </div>
 
+        <div class="tech-strip" id="sellStatusBar" style="margin:0 14px 8px;">
+          분류 및 정렬 기준 로딩 중...
+        </div>
+
         <div class="table-scroll">
-          <table class="stock-table">
+          <table class="stock-table" id="sellScannerTable">
             <thead>
               <tr>
-                <th>종목</th>
-                <th class="num">현재가 / 등락</th>
-                <th class="num">RSI(14)</th>
-                <th class="num">20일선 이격</th>
-                <th class="num">52주 위치</th>
+                <th class="sticky-col sortable" data-scol="name">종목</th>
+                <th class="num sortable" data-scol="close">현재가 / 등락</th>
+                <th class="num sortable" data-scol="rsi14">RSI(14)</th>
+                <th class="num sortable" data-scol="distMa20Pct">20일선 이격</th>
+                <th class="num sortable" data-scol="posPct">52주 위치</th>
                 <th class="num">주요 매도 시그널</th>
-                <th class="num">매도점수</th>
+                <th class="num sortable" data-scol="sellScore">
+                  매도점수
+                  <span class="help-tip" tabindex="0" data-tip="100점 만점 매도 위험도 = 손절/지지이탈(최대34) + 트레일링(24) + 과열(24) + 추세이탈(20) + 거장고평가(18) + 수급유출(18) 합산 후 100점 상한">?</span>
+                </th>
               </tr>
             </thead>
             <tbody id="sellScannerBody">
@@ -255,7 +262,7 @@
                 <small id="sdTrailSub">-</small>
               </div>
               <div class="action-cell act-stop">
-                <span>기계적 손절선 (오닐)</span>
+                <span id="sdStopLabel">기계적 손절선</span>
                 <strong id="sdStop">-</strong>
                 <small id="sdStopSub">-</small>
               </div>

@@ -135,21 +135,14 @@
       renderLists();
 
       const urlCode = new URLSearchParams(window.location.search).get("code");
-      let firstKey = null;
       if (urlCode) {
         for (const k of state.itemByKey.keys()) {
           if (k.endsWith(`:${urlCode}`)) {
-            firstKey = k;
+            selectItem(k, false);
             break;
           }
         }
       }
-      if (!firstKey && state.data.kospi.length) {
-        firstKey = `KOSPI:${state.data.kospi[0].code}`;
-      } else if (!firstKey && state.data.kosdaq.length) {
-        firstKey = `KOSDAQ:${state.data.kosdaq[0].code}`;
-      }
-      if (firstKey) selectItem(firstKey);
     } catch (err) {
       $("dailyMetaBadge").textContent = "데이터 로드 실패";
       $("kospiCards").innerHTML = `<div class="empty-cell">${escapeHtml(err.message)}</div>`;
@@ -159,21 +152,26 @@
 
   function renderMeta() {
     const m = state.data.meta;
+    const dateLabel = m.marketDateLabel || m.generatedLabel || "-";
     $("dailyMetaBadge").textContent =
-      `기준: ${m.marketDateLabel || m.generatedLabel} · 코스피 ${m.kospiCount} + 코스닥 ${m.kosdaqCount}`;
+      `선정 기준: ${dateLabel} · 코스피 ${m.kospiCount}개 + 코스닥 ${m.kosdaqCount}개`;
+    const dateBadge = $("dailyDateBadge");
+    if (dateBadge) {
+      dateBadge.textContent = `📅 선정 기준일: ${dateLabel}`;
+    }
 
     if (m.geminiCount > 0) {
       $("bannerModeChip").textContent = `✨ Gemini AI 자동 요약 완료 (${m.geminiCount}/20 · ${m.geminiModel})`;
       $("bannerText").textContent =
-        "매일 장 마감 후 GitHub Actions가 추천 20종목을 자동 선정하고 Gemini AI로 차트·재무·수급·뉴스 요약을 미리 생성했습니다.";
+        "매일 장 마감 후 복합 점수 상위 20종목(코스피 10 · 코스닥 10)을 자동 선정하고 Gemini AI로 차트·재무·수급·뉴스 요약을 미리 생성했습니다.";
     } else if (getSavedKey()) {
       $("bannerModeChip").textContent = "✨ 브라우저 Gemini 키 연결됨";
       $("bannerText").textContent =
-        "종목을 누른 뒤 '✨ Gemini 실시간 요약'을 클릭하면 즉시 Gemini AI 요약이 생성되며, GitHub Secrets에 GEMINI_API_KEY를 등록하면 매일 자동 생성됩니다.";
+        "메인 '추천 눌림목'과 달리 복합 랭킹으로 코스피 10·코스닥 10을 추린 리스트입니다. 종목을 누른 뒤 '✨ Gemini 실시간 요약'으로 즉시 AI 브리핑을 받을 수 있습니다.";
     } else {
       $("bannerModeChip").textContent = "📊 정량·뉴스 요약 모드 (Gemini 키 연결 가능)";
       $("bannerText").textContent =
-        "현재 20종목 정량·뉴스 요약이 표시됩니다. 우측 '🔑 Gemini 키 설정'으로 즉시 Gemini 요약을 실행하거나 GitHub Secrets에 GEMINI_API_KEY를 등록하면 매일 자동 생성됩니다.";
+        "메인 '추천 눌림목'과 달리 복합 랭킹(눌림목+거장+4대패턴+수급+손익비)으로 코스피 10·코스닥 10을 추린 리스트입니다. 우측 '🔑 Gemini 키 설정'으로 실시간 AI 요약을 켤 수 있습니다.";
     }
   }
 
@@ -217,7 +215,7 @@
     $("dailyListCol").addEventListener("click", (e) => {
       const card = e.target.closest(".daily-card[data-key]");
       if (!card) return;
-      selectItem(card.dataset.key);
+      selectItem(card.dataset.key, true);
     });
 
     $("btnRunGeminiNow").addEventListener("click", () => {
@@ -276,14 +274,25 @@
     $("kosdaqCards").innerHTML = renderCardsHtml(state.data.kosdaq);
   }
 
-  function selectItem(key) {
+  function selectItem(key, userInitiated = false) {
     const item = state.itemByKey.get(key);
     if (!item) return;
     state.selectedKey = key;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("code", item.code);
+      window.history.replaceState(null, "", url.pathname + url.search);
+    } catch {
+      // ignore
+    }
     renderLists();
 
     $("dailyDetailEmpty").classList.add("hidden");
     $("dailyDetailContent").classList.remove("hidden");
+
+    if (userInitiated && window.innerWidth <= 1280) {
+      $("dailyDetailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
     $("dpRank").textContent = `${item.market} #${item.rank}`;
     const mktEl = $("dpMarket");
@@ -321,7 +330,9 @@
       : `20일 평균 거래대금 ${fmtEok(item.avgTv20Eok)}`;
 
     $("dpStopLoss").textContent = fmtWon(a.stopLoss);
-    $("dpStopSub").textContent = `현재가 대비 -${(a.downsideSlPct ?? 0).toFixed(1)}%`;
+    const slVsBuy = a.buyLow > 0 ? ((a.stopLoss - a.buyLow) / a.buyLow) * 100 : -7.0;
+    const slVsCur = item.close > 0 ? ((a.stopLoss - item.close) / item.close) * 100 : -(a.downsideSlPct ?? 0);
+    $("dpStopSub").textContent = `매수하단 대비 ${slVsBuy.toFixed(1)}% · 현재가 대비 ${slVsCur.toFixed(1)}%`;
     $("dpTarget1").textContent = fmtWon(a.target1);
     $("dpTarget1Sub").textContent = `현재가 대비 ${fmtPct(a.upsideT1Pct)}`;
     $("dpTarget2").textContent = fmtWon(a.target2);

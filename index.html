@@ -6,16 +6,16 @@
   <title>KRX 눌림목 스캐너 — 코스피·코스닥 전 종목 바닥 지지선 분석</title>
   <meta
     name="description"
-    content="코스피·코스닥 전 종목의 52주 고점 대비 낙폭, 바닥 지지선, 이동평균선, 1년 일봉 차트 및 최신 뉴스를 한눈에 스크리닝하는 정적 웹 대시보드"
+    content="코스피·코스닥 전 종목의 52주 고점 대비 낙폭, 바닥 지지선, 이동평균선, 수급, 1년 일봉 차트 및 최신 뉴스를 한눈에 스크리닝하는 정적 웹 대시보드"
   />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261230" />
+  <link rel="stylesheet" href="./styles.css?v=20261230c" />
   <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js" defer></script>
-  <script src="./app.js?v=20261230" defer></script>
+  <script src="./app.js?v=20261230c" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -24,7 +24,7 @@
         <div class="brand-mark" aria-hidden="true">KRX</div>
         <div>
           <h1>KRX 눌림목 스캐너</h1>
-          <p class="subtitle">코스피·코스닥 전 종목 52주 낙폭 &amp; 자동 지지선 스크리너</p>
+          <p class="subtitle">코스피·코스닥 전 종목 매수 타점 &amp; 바닥 지지선 스크리너</p>
         </div>
       </div>
 
@@ -36,12 +36,13 @@
           </svg>
           <input
             id="searchInput"
-            type="search"
-            placeholder="종목명 또는 6자리 코드 검색 (예: 스피어, 298380)"
+            type="text"
+            placeholder="종목명 또는 6자리 코드 (예: 스피어, 0126Z0)"
             autocomplete="off"
           />
+          <button type="button" id="btnClearSearch" class="search-clear hidden" aria-label="검색어 지우기" title="검색어 지우기">×</button>
         </div>
-        <div class="meta-pill" id="metaBadge" title="최근 데이터 갱신 시각">
+        <div class="meta-pill" id="metaBadge" title="시세 및 재무·수급 데이터 기준 시각">
           데이터 로딩 중...
         </div>
         <nav class="top-nav" aria-label="페이지 이동">
@@ -55,99 +56,70 @@
   </header>
 
   <main class="container">
-    <!-- Quick presets & featured quick jumps -->
-    <section class="preset-bar" aria-label="눌림목 및 거장 전략 프리셋">
-      <div class="preset-rows">
-        <div class="preset-group" id="presetGroup">
-          <span class="preset-row-label">차트 눌림목</span>
+    <!-- Simplified Top 5 Presets + Expandable Drawer -->
+    <section class="preset-bar" aria-label="전략 프리셋">
+      <div class="preset-primary-row">
+        <div class="preset-group" id="primaryPresetGroup">
           <button class="preset-btn active" data-preset="recommended">
             <span class="dot dot-emerald"></span>추천 눌림목
           </button>
           <button class="preset-btn" data-preset="bottom_support">
             <span class="dot dot-cyan"></span>바닥 지지 근접
           </button>
-          <button class="preset-btn" data-preset="early_rebound">
-            <span class="dot dot-rose"></span>초기 반등 (에이비엘형)
-          </button>
-          <button class="preset-btn" data-preset="pullback_shelf">
-            <span class="dot dot-amber"></span>지지대 눌림 (스피어형)
-          </button>
-          <button class="preset-btn" data-preset="oversold_rsi">
-            <span class="dot dot-violet"></span>RSI 과매도
-          </button>
-          <button class="preset-btn dsa-btn" data-preset="vcp_breakout">
-            🎯 VCP 변동성축소
-          </button>
-          <button class="preset-btn dsa-btn" data-preset="shrink_pullback">
-            🍃 거래량감소 눌림목
-          </button>
-          <button class="preset-btn dsa-btn" data-preset="bottom_volume">
-            💥 바닥 거래량급증
-          </button>
-          <button class="preset-btn dsa-btn" data-preset="bollinger_squeeze">
-            🌀 볼린저 스퀴즈
-          </button>
-          <button class="preset-btn" data-preset="all">
-            전체 종목
-          </button>
-        </div>
-
-        <div class="preset-group guru-preset-group" id="guruPresetGroup">
-          <span class="preset-row-label">거장 · 매매타점</span>
-          <button class="preset-btn guru-btn" data-preset="graham">
-            🏛️ 벤저민 그레이엄 (안전마진)
-          </button>
-          <button class="preset-btn guru-btn" data-preset="lynch">
-            🚀 피터 린치 (PEG≤1)
-          </button>
-          <button class="preset-btn guru-btn" data-preset="buffett">
-            💎 워렌 버핏 (ROE·해자)
-          </button>
-          <button class="preset-btn guru-btn" data-preset="oneil">
-            📈 오닐·와인스타인 (수급반등)
-          </button>
           <button class="preset-btn signal-buy-btn" data-preset="strong_buy">
-            🎯 적극 매수권 (손익비↑)
+            🎯 적극 매수권
           </button>
-          <button class="preset-btn signal-sell-btn" data-preset="take_profit">
-            🔔 1차 익절·과열 체크
-          </button>
-        </div>
-
-        <div class="preset-group flow-preset-group" id="flowPresetGroup">
-          <span class="preset-row-label">수급 · 연속매수</span>
-          <button class="preset-btn flow-btn" data-preset="foreign_3d">
-            🌐 외인 3일↑ 연속순매수
-          </button>
-          <button class="preset-btn flow-btn" data-preset="inst_3d">
-            🏦 기관 3일↑ 연속순매수
+          <button class="preset-btn guru-btn" data-preset="guru_any">
+            💎 거장 전략 (가치·해자)
           </button>
           <button class="preset-btn flow-btn" data-preset="dual_3d">
             ⚡ 외인·기관 3일↑ 쌍끌이
           </button>
-          <button class="preset-btn flow-btn" data-preset="streak_5d">
-            🔥 외인·기관 5일↑ 연속매집
+          <button type="button" id="btnToggleMorePresets" class="ghost-btn more-presets-btn" aria-expanded="false">
+            전략 더 보기 (+15) ▾
           </button>
+        </div>
+
+        <div class="quick-picks hidden" id="recentViewedWrap">
+          <span class="quick-label">최근 본 종목:</span>
+          <div id="recentViewedList" class="recent-chips"></div>
         </div>
       </div>
 
-      <div class="quick-picks">
-        <span class="quick-label">바로보기:</span>
-        <button class="chip-link" data-jump="298380">에이비엘바이오</button>
-        <button class="chip-link" data-jump="347700">스피어</button>
-        <button class="chip-link" data-jump="451760">컨텍</button>
-        <button class="chip-link" data-jump="196170">알테오젠</button>
-        <button class="chip-link" data-jump="058470">리노공업</button>
-        <button class="chip-link" data-jump="042700">한미반도체</button>
-        <button class="chip-link" data-jump="005930">삼성전자</button>
+      <!-- Collapsible Extra Presets -->
+      <div id="morePresetsDrawer" class="more-presets-drawer hidden">
+        <div class="preset-group">
+          <span class="preset-row-label">차트 · 패턴</span>
+          <button class="preset-btn" data-preset="early_rebound">초기 반등 (에이비엘형)</button>
+          <button class="preset-btn" data-preset="pullback_shelf">지지대 눌림 (스피어형)</button>
+          <button class="preset-btn" data-preset="oversold_rsi">RSI 과매도</button>
+          <button class="preset-btn dsa-btn" data-preset="vcp_breakout">🎯 VCP 변동성축소</button>
+          <button class="preset-btn dsa-btn" data-preset="shrink_pullback">🍃 거래량감소 눌림목</button>
+          <button class="preset-btn dsa-btn" data-preset="bottom_volume">💥 바닥 거래량급증</button>
+          <button class="preset-btn dsa-btn" data-preset="bollinger_squeeze">🌀 볼린저 스퀴즈</button>
+          <button class="preset-btn" data-preset="all">전체 종목 (필터 해제)</button>
+        </div>
+        <div class="preset-group">
+          <span class="preset-row-label">거장 개별</span>
+          <button class="preset-btn guru-btn" data-preset="graham">🏛️ 벤저민 그레이엄 (안전마진)</button>
+          <button class="preset-btn guru-btn" data-preset="lynch">🚀 피터 린치 (PEG≤1)</button>
+          <button class="preset-btn guru-btn" data-preset="buffett">💎 워렌 버핏 (ROE·해자)</button>
+          <button class="preset-btn guru-btn" data-preset="oneil">📈 오닐·와인스타인 (추세·수급)</button>
+        </div>
+        <div class="preset-group">
+          <span class="preset-row-label">수급 · 연속</span>
+          <button class="preset-btn flow-btn" data-preset="foreign_3d">🌐 외인 3일↑ 연속순매수</button>
+          <button class="preset-btn flow-btn" data-preset="inst_3d">🏛️ 기관 3일↑ 연속순매수</button>
+          <button class="preset-btn flow-btn" data-preset="streak_5d">🔥 외인·기관 5일↑ 연속매집</button>
+        </div>
       </div>
     </section>
 
-    <!-- Filter Controls -->
+    <!-- Plain-Language Filter Controls -->
     <section class="filter-card" aria-label="상세 필터">
       <div class="filter-grid">
         <div class="filter-item">
-          <label for="marketSelect">시장 구분</label>
+          <label>시장 구분</label>
           <div class="segmented" id="marketSegmented">
             <button type="button" class="seg-btn active" data-market="ALL">전체</button>
             <button type="button" class="seg-btn" data-market="KOSPI">KOSPI</button>
@@ -157,78 +129,67 @@
 
         <div class="filter-item">
           <div class="label-row">
-            <label for="drawdownSlider">52주 고점 대비 하락률</label>
-            <strong id="drawdownVal">-35% 이하</strong>
+            <label for="drawdownSlider">고점 대비 낙폭</label>
+            <strong id="drawdownVal">고점에서 35%↑ 빠진 종목</strong>
           </div>
           <input id="drawdownSlider" type="range" min="0" max="85" step="5" value="35" />
-          <div class="range-hints"><span>0% (전체)</span><span>-40%</span><span>-85%</span></div>
+          <div class="range-hints"><span>0% (전체)</span><span>40%↓</span><span>85%↓</span></div>
         </div>
 
         <div class="filter-item">
           <div class="label-row">
-            <label for="fromLowSlider">52주 저점 대비 반등 상한</label>
-            <strong id="fromLowVal">+60% 이하</strong>
+            <label for="fromLowSlider">바닥 대비 반등 폭</label>
+            <strong id="fromLowVal">저점에서 60% 이내</strong>
           </div>
           <input id="fromLowSlider" type="range" min="5" max="200" step="5" value="60" />
-          <div class="range-hints"><span>+5% (바닥)</span><span>+60%</span><span>+200%</span></div>
+          <div class="range-hints"><span>+5% (바닥)</span><span>+100%</span><span>+200%</span></div>
         </div>
 
         <div class="filter-item">
           <div class="label-row">
-            <label for="avgTvSlider">20일 평균 거래대금 최소</label>
+            <label for="avgTvSlider">하루 평균 거래대금 (20일)</label>
             <strong id="avgTvVal">10억 이상</strong>
           </div>
           <input id="avgTvSlider" type="range" min="0" max="200" step="5" value="10" />
-          <div class="range-hints"><span>0억</span><span>30억</span><span>200억+</span></div>
+          <div class="range-hints"><span>0억</span><span>100억</span><span>200억</span></div>
         </div>
 
         <div class="filter-item">
           <div class="label-row">
-            <label for="mcapSlider">시가총액 최소</label>
+            <label for="mcapSlider">시가총액 하한</label>
             <strong id="mcapVal">500억 이상</strong>
           </div>
           <input id="mcapSlider" type="range" min="0" max="10000" step="250" value="500" />
-          <div class="range-hints"><span>0억</span><span>3,000억</span><span>1조+</span></div>
+          <div class="range-hints"><span>0억</span><span>5,000억</span><span>1조</span></div>
         </div>
 
         <div class="filter-item">
           <div class="label-row">
-            <label for="rsiSlider">RSI(14) 상한</label>
-            <strong id="rsiVal">전체 (100 이하)</strong>
+            <label for="rsiSlider">단기 과매도 RSI(14)</label>
+            <strong id="rsiVal">전체 (제한 없음)</strong>
           </div>
           <input id="rsiSlider" type="range" min="20" max="100" step="2" value="100" />
-          <div class="range-hints"><span>20 (극과매도)</span><span>40</span><span>100</span></div>
+          <div class="range-hints"><span>20 (과매도)</span><span>60</span><span>100 (전체)</span></div>
         </div>
       </div>
 
       <div class="filter-footer">
         <div class="checkbox-row">
-          <label class="chk"><input type="checkbox" id="chkNoSpac" checked /> 스팩(SPAC) 제외</label>
+          <label class="chk"><input type="checkbox" id="chkNoSpac" checked /> 스팩 제외</label>
           <label class="chk"><input type="checkbox" id="chkNoHalted" checked /> 거래정지 제외</label>
           <label class="chk"><input type="checkbox" id="chkNoPref" checked /> 우선주 제외</label>
           <label class="chk"><input type="checkbox" id="chkOnlyNews" /> 뉴스 수집 종목만</label>
         </div>
 
         <div class="sort-actions">
+          <label class="chk chk-pill"><input type="checkbox" id="chkDetailCols" /> 상세 컬럼 보기</label>
           <label class="sort-label" for="sortSelect">정렬</label>
           <select id="sortSelect">
-            <option value="score_desc">눌림목 종합점수 높은순</option>
-            <option value="guru_desc">거장 전략 통과 많은순</option>
+            <option value="score_desc">눌림목 점수순</option>
             <option value="rr_desc">손익비(R:R) 높은순</option>
-            <option value="graham_desc">그레이엄 안전마진 높은순</option>
-            <option value="peg_asc">피터 린치 PEG 낮은순</option>
-            <option value="roe_desc">워렌 버핏 ROE 높은순</option>
-            <option value="fstreak_desc">외인 연속순매수 높은순</option>
-            <option value="istreak_desc">기관 연속순매수 높은순</option>
-            <option value="flow5d_desc">외인+기관 5일 순매수(억)순</option>
-            <option value="volratio_desc">거래량 급증(배수) 높은순</option>
-            <option value="drawdown_asc">고점대비 낙폭 큰순</option>
-            <option value="fromlow_asc">52주 저점 근접순</option>
-            <option value="sup_asc">자동 지지선 근접순</option>
-            <option value="tv_desc">20일 거래대금 높은순</option>
-            <option value="mcap_desc">시가총액 높은순</option>
-            <option value="rsi_asc">RSI(14) 낮은순</option>
-            <option value="change_desc">당일 등락률 높은순</option>
+            <option value="guru_desc">거장 충족 많은순</option>
+            <option value="tv_desc">거래대금 높은순</option>
+            <option value="drawdown_asc">고점 낙폭 큰순</option>
           </select>
           <button type="button" id="btnReset" class="ghost-btn">필터 초기화</button>
           <button type="button" id="btnCsv" class="ghost-btn">CSV 저장</button>
@@ -236,52 +197,67 @@
       </div>
     </section>
 
-    <!-- Summary KPI Strip -->
+    <!-- Actionable Signal-Stage KPI Strip -->
     <section class="kpi-strip" id="kpiStrip">
       <div class="kpi-card">
         <span class="kpi-label">조건 일치 종목</span>
         <strong class="kpi-value" id="kpiMatched">-</strong>
         <span class="kpi-sub" id="kpiMarketSplit">KOSPI - · KOSDAQ -</span>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">평균 고점 대비 낙폭</span>
-        <strong class="kpi-value text-down" id="kpiAvgDD">-</strong>
-        <span class="kpi-sub">52주 최고가 대비</span>
+      <div class="kpi-card kpi-clickable" id="kpiCardStrongBuy" title="클릭해 적극 매수권만 보기">
+        <span class="kpi-label">🎯 적극 매수권</span>
+        <strong class="kpi-value text-emerald" id="kpiStrongBuy">-</strong>
+        <span class="kpi-sub">매수구간 +4% 이내 · 손익비 1.8↑</span>
+      </div>
+      <div class="kpi-card kpi-clickable" id="kpiCardBuyZone" title="클릭해 분할 매수 관심만 보기">
+        <span class="kpi-label">🟢 분할 매수 관심</span>
+        <strong class="kpi-value text-cyan" id="kpiBuyZone">-</strong>
+        <span class="kpi-sub">매수구간 +14% 이내 · 손익비 1.3↑</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">평균 저점 대비 거리</span>
-        <strong class="kpi-value text-emerald" id="kpiAvgFromLow">-</strong>
-        <span class="kpi-sub">52주 최저가 대비</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">평균 20일 거래대금</span>
-        <strong class="kpi-value" id="kpiAvgTv">-</strong>
-        <span class="kpi-sub">필터 통과 종목 기준</span>
+        <span class="kpi-label">💎 거장 · ⚡ 연속수급</span>
+        <strong class="kpi-value text-amber" id="kpiGuruFlow">-</strong>
+        <span class="kpi-sub" id="kpiGuruFlowSub">거장 1개↑ 또는 3일↑ 연속순매수</span>
       </div>
     </section>
 
-    <!-- Split Workspace: Table + Detail Inspector -->
+    <!-- Split Workspace: Compact 5-Col Table + Detail Inspector -->
     <section class="workspace">
-      <!-- Left: Screened Stock Table -->
       <div class="table-panel">
         <div class="table-scroll">
-          <table class="stock-table">
+          <table class="stock-table" id="mainStockTable">
             <thead>
               <tr>
-                <th>종목</th>
-                <th class="num">현재가 / 등락</th>
-                <th class="range-col">52주 위치 &amp; 지지대</th>
-                <th class="num">고점 대비</th>
-                <th class="num">저점 대비</th>
-                <th class="num">매수타점 / 손익비</th>
-                <th class="num">매매 시그널</th>
-                <th class="num">거래대금 / 시총</th>
-                <th class="num">점수</th>
+                <th class="sticky-col sortable" data-sort-col="name">종목</th>
+                <th class="num sortable" data-sort-col="close">현재가 / 등락</th>
+                <th class="range-col sortable" data-sort-col="posPct">
+                  52주 위치
+                  <span class="help-tip" tabindex="0" data-tip="연중 최저가(0%)~최고가(100%) 사이 현재가 위치. 초록 띠는 자동 탐지된 1차 지지·매수 구간입니다.">?</span>
+                </th>
+                <th class="num flow-only-col hidden sortable" data-sort-col="fstreak">
+                  연속수급 / 5일(억)
+                  <span class="help-tip" tabindex="0" data-tip="전일 확정 기준 외국인·기관 연속 순매수 일수와 최근 5거래일 추정 순매수 금액(억원)입니다.">?</span>
+                </th>
+                <th class="num detail-col hidden sortable" data-sort-col="drawdownPct">고점 대비</th>
+                <th class="num detail-col hidden sortable" data-sort-col="fromLowPct">저점 대비</th>
+                <th class="num detail-col hidden sortable" data-sort-col="rrRatio">
+                  매수구간 / 손익비
+                  <span class="help-tip" tabindex="0" data-tip="손익비(R:R) = (1차 익절가 - 현재가) ÷ (현재가 - 손절선). 1.8 이상일수록 손실 대비 기대수익이 큽니다.">?</span>
+                </th>
+                <th class="num sortable" data-sort-col="signal">
+                  매매 시그널
+                  <span class="help-tip" tabindex="0" data-tip="적극 매수권: 매수구간 +4% 이내 & 손익비 1.8↑ & 거장/75점↑ | 분할 매수 관심: +14% 이내 & 손익비 1.3↑ | 보유·눌림 대기: 이미 반등한 구간">?</span>
+                </th>
+                <th class="num detail-col hidden sortable" data-sort-col="avgTv20Eok">거래대금 / 시총</th>
+                <th class="num sortable" data-sort-col="score">
+                  점수
+                  <span class="help-tip" tabindex="0" data-tip="100점 만점 정량 점수 = 고점 낙폭(34) + 바닥·지지 근접(38) + 20일 거래대금(14) + 바닥 안정화·20일선(14)">?</span>
+                </th>
               </tr>
             </thead>
             <tbody id="stockTableBody">
               <tr>
-                <td colspan="9" class="empty-cell">데이터를 불러오는 중입니다...</td>
+                <td colspan="10" class="empty-cell">데이터를 불러오는 중입니다...</td>
               </tr>
             </tbody>
           </table>
@@ -295,10 +271,14 @@
         </div>
       </div>
 
-      <!-- Right: Sticky Detail Panel with 1Y Chart + Support + News -->
+      <!-- Right: Sticky Detail Panel (starts empty for list focus unless ?code= is set) -->
       <aside class="detail-panel" id="detailPanel" aria-label="종목 상세 분석">
         <div class="detail-empty" id="detailEmpty">
-          <p>왼쪽 리스트에서 종목을 클릭하면<br /><strong>1년 일봉 차트 · 자동 지지선 · 이동평균선 · 최신 뉴스</strong>가 표시됩니다.</p>
+          <p>
+            왼쪽 목록에서 종목을 클릭하면<br />
+            <strong>1년 일봉 차트 · 매매 타점 · 투자자별 수급 · 거장 평가 · 뉴스</strong>가 열립니다.
+          </p>
+          <span class="detail-empty-hint">선택한 종목은 URL에 자동 반영되어 공유·새로고침 시 유지됩니다.</span>
         </div>
 
         <div class="detail-content hidden" id="detailContent">
@@ -325,7 +305,7 @@
               <button type="button" class="mini-btn active" data-days="250">1년 전체</button>
             </div>
             <div class="chart-toggles">
-              <label class="mini-chk"><input type="checkbox" id="togSupport" checked /> <span class="swatch sw-sup"></span>지지·매수</label>
+              <label class="mini-chk"><input type="checkbox" id="togSupport" checked /> <span class="swatch sw-sup"></span>매수·지지</label>
               <label class="mini-chk"><input type="checkbox" id="togTargets" checked /> <span class="swatch sw-target"></span>익절·손절</label>
               <label class="mini-chk"><input type="checkbox" id="togMa20" checked /> <span class="swatch sw-ma20"></span>MA20</label>
               <label class="mini-chk"><input type="checkbox" id="togMa60" checked /> <span class="swatch sw-ma60"></span>MA60</label>
@@ -339,7 +319,10 @@
             <div id="chartLoading" class="chart-loading hidden">차트 데이터 로딩 중...</div>
           </div>
 
-          <!-- Action Plan: Buy / Stop-Loss / Target 1 / Target 2 -->
+          <!-- Compact Technical Meta Strip (replaces redundant 4-box repetition) -->
+          <div class="tech-strip" id="dTechStrip"></div>
+
+          <!-- Action Plan: Single Source of Truth for Buy / Stop / Target 1 / Target 2 -->
           <div class="action-card" id="dActionCard">
             <div class="action-card-head">
               <div class="action-title-wrap">
@@ -350,12 +333,12 @@
             </div>
             <div class="action-grid">
               <div class="action-cell act-buy">
-                <span>분할 매수 구간</span>
+                <span id="dSupLabel">분할 매수 구간</span>
                 <strong id="dBuyZone">-</strong>
                 <small id="dBuySub">-</small>
               </div>
               <div class="action-cell act-stop">
-                <span>기계적 손절선 (오닐)</span>
+                <span>손절선 (매수하단 -7% 기준)</span>
                 <strong id="dStopLoss">-</strong>
                 <small id="dStopSub">-</small>
               </div>
@@ -372,12 +355,12 @@
             </div>
           </div>
 
-          <!-- Investor Flow & Volume Section (Total / Inst / Foreign) -->
+          <!-- Investor Flow & Volume Section (with explicit settlement date) -->
           <div class="flow-section" id="dFlowSection">
             <div class="flow-head">
               <div>
                 <h3>거래량 · 투자자별 수급 (전체 / 기관 / 외국인)</h3>
-                <span class="guru-sub" id="dFlowSub">최근 20거래일 순매수·순매도 추이</span>
+                <span class="guru-sub" id="dFlowSub">전일 확정 수급 기준</span>
               </div>
               <div class="chart-ranges" id="flowChartTabs">
                 <button type="button" class="mini-btn active" data-ftab="daily">외인·기관 일별</button>
@@ -389,12 +372,12 @@
             <div class="flow-kpi-grid" id="dFlowKpis"></div>
 
             <div class="flow-hover-bar" id="dFlowHover">
-              그래프 막대에 마우스를 올리면 해당 날짜의 전체 거래량·외국인·기관·개인 수치가 표시됩니다.
+              그래프에 마우스를 올리면 날짜별 전체 거래량·외국인·기관·개인 수치가 표시됩니다.
             </div>
             <div class="flow-chart-wrap" id="dFlowChart"></div>
 
-            <details class="flow-table-details" open>
-              <summary>최근 10거래일 일별 수급 수치 표 (주수 기준 · 클릭하여 접기/펼치기)</summary>
+            <details class="flow-table-details">
+              <summary>최근 10거래일 일별 수급 수치 표 (클릭하여 펼치기)</summary>
               <div class="table-scroll">
                 <table class="flow-mini-table">
                   <thead>
@@ -414,7 +397,7 @@
             </details>
           </div>
 
-          <!-- Guru 4-Strategy Scorecard -->
+          <!-- Guru 4-Strategy Scorecard (single source of truth in detail view) -->
           <div class="guru-section">
             <div class="guru-section-head">
               <h3>전설적 투자자 4대 전략 평가</h3>
@@ -423,32 +406,8 @@
             <div class="guru-grid" id="dGuruGrid"></div>
           </div>
 
-          <!-- Auto Diagnosis Box -->
+          <!-- Concise Interpretation (no price-number duplication) -->
           <div class="diagnosis-box" id="dDiagnosis"></div>
-
-          <!-- Metrics Grid -->
-          <div class="metrics-grid">
-            <div class="metric-box">
-              <span>52주 최고가</span>
-              <strong id="dHigh52">-</strong>
-              <small id="dHigh52Date">-</small>
-            </div>
-            <div class="metric-box">
-              <span>52주 최저가</span>
-              <strong id="dLow52">-</strong>
-              <small id="dLow52Date">-</small>
-            </div>
-            <div class="metric-box highlight-sup">
-              <span id="dSupLabel">1차 지지구간</span>
-              <strong id="dSupRange">-</strong>
-              <small id="dSupDist">-</small>
-            </div>
-            <div class="metric-box">
-              <span>이동평균 이격도</span>
-              <strong id="dMaSummary">-</strong>
-              <small id="dRsiSummary">-</small>
-            </div>
-          </div>
 
           <!-- Quick External Links -->
           <div class="ext-links" id="dExtLinks"></div>
@@ -466,9 +425,17 @@
     </section>
 
     <footer class="disclaimer">
-      <p>
-        ※ 본 사이트는 네이버 금융 공개 시세·일봉 데이터를 기반으로 기술적 눌림목·지지선 지표를 자동 계산해 보여주는 정보 도구이며,
-        특정 종목에 대한 투자 권유가 아닙니다. 실제 매매 전 HTS/MTS 및 DART 전자공시에서 실시간 주가·재무·CB/유상증자 공시를 반드시 확인하세요.
+      <details class="method-details">
+        <summary><strong>산출 기준 · 방법론 안내</strong> (점수 · 시그널 · 손절선 · 데이터 시점)</summary>
+        <ul class="method-list">
+          <li><strong>눌림목 점수 (100점 만점):</strong> 52주 고점 낙폭(최대 34점) + 52주 저점·지지대 근접도(최대 38점) + 20일 평균 거래대금(최대 14점) + 바닥 안정화·20일선 위치(최대 14점)로 산출합니다.</li>
+          <li><strong>매매 시그널:</strong> <code>적극 매수권</code>(현재가가 매수 상단 +4% 이내 · 손익비 1.8↑ · 거장 1개↑ 또는 75점↑), <code>분할 매수 관심</code>(+14% 이내 · 손익비 1.3↑), <code>보유·눌림 대기</code>(이미 반등했거나 손익비 부족).</li>
+          <li><strong>손절선 기준:</strong> 기계적 손절선은 현재가가 아닌 <strong>분할 매수 구간 하단(지지 하단) 대비 -7%</strong>(또는 52주 저점 -3% 중 낮은 값)으로 산출하므로, 현재가가 매수 구간보다 위에 있으면 현재가 대비 하락폭은 -7%보다 크게 표시됩니다.</li>
+          <li><strong>데이터 시점:</strong> 상단 시세는 수집 시각 기준 장중/마감 주가이며, 투자자별(외국인·기관) 일별 수급 표는 거래소 확정 기준(장중 수집 시 전 거래일 확정치)으로 표시됩니다.</li>
+        </ul>
+      </details>
+      <p style="margin-top:8px;">
+        ※ 본 사이트는 네이버 금융 공개 시세·일봉·재무 데이터를 자동 집계해 보여주는 참고용 도구이며 투자 권유가 아닙니다. 실제 매매 전 HTS/MTS 및 DART 전자공시를 반드시 확인하세요.
       </p>
     </footer>
   </main>

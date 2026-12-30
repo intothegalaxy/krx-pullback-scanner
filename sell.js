@@ -13,6 +13,23 @@
     hold: { label: "🟢 보유 유지", cls: "sig-strong_buy" },
   };
 
+  const PRESET_LABELS = {
+    overheat: "🔥 단기 과열 · 분할 익절",
+    guru_overvalued: "🏛️ 거장 적정가 초과",
+    trend_break: "📉 추세선(20·60일) 이탈",
+    dual_sell: "⚠️ 외인·기관 쌍매도",
+    all_sell_risk: "전체 매도위험 순",
+  };
+
+  const SORT_LABELS = {
+    sellScore: "매도점수",
+    rsi14: "RSI(14)",
+    distMa20Pct: "20일선 이격",
+    posPct: "52주 위치",
+    close: "현재가",
+    name: "종목명",
+  };
+
   const state = {
     meta: null,
     stocks: [],
@@ -24,6 +41,7 @@
     preset: "overheat",
     market: "ALL",
     search: "",
+    colSort: { col: "sellScore", dir: "desc" },
     page: 1,
     selectedCode: null,
     selectedHoldingIdx: null,
@@ -61,6 +79,13 @@
     return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
   }
 
+  function detectMarketSession(updatedLabel) {
+    const m = String(updatedLabel || "").match(/\b(\d{2}):(\d{2})\b/);
+    if (!m) return "시세";
+    const mins = Number(m[1]) * 60 + Number(m[2]);
+    return mins >= 540 && mins < 930 ? "장중 시세" : "마감 시세";
+  }
+
   function calcSeriesSMA(candles, period) {
     const out = [];
     let sum = 0;
@@ -74,6 +99,28 @@
     return out;
   }
 
+  function destroyChart() {
+    if (chartResizeObserver) {
+      chartResizeObserver.disconnect();
+      chartResizeObserver = null;
+    }
+    if (chartInstance) {
+      chartInstance.remove();
+      chartInstance = null;
+    }
+    activeCandles = null;
+    const container = $("sdChartContainer");
+    if (container) container.innerHTML = "";
+  }
+
+  function clearSelectedDetail() {
+    state.selectedCode = null;
+    state.selectedHoldingIdx = null;
+    destroyChart();
+    $("sellDetailContent").classList.add("hidden");
+    $("sellDetailEmpty").classList.remove("hidden");
+  }
+
   // =========================================================================
   // Core 6-Point Sell Timing Engine
   // =========================================================================
@@ -85,7 +132,6 @@
     const avgPrice = holding && holding.avgPrice > 0 ? holding.avgPrice : null;
     const trailPct = holding && holding.trailPct ? Number(holding.trailPct) : 10;
 
-    // 1. Peak price calculation (for Trailing Stop)
     let peakPrice = close;
     let peakBasis = "최근 20거래일 고점 추정";
     if (candles && candles.length > 0) {
@@ -104,14 +150,12 @@
         if (candles[i][2] > peakPrice) peakPrice = candles[i][2];
       }
     } else {
-      // Lightweight estimate before chart shard loads
       peakPrice = Math.max(close, avgPrice || 0, stock.ma20 || 0);
     }
 
     const trailingStop = Math.round(peakPrice * (1 - trailPct / 100));
     const peakDropPct = peakPrice > 0 ? ((close - peakPrice) / peakPrice) * 100 : 0;
 
-    // 2. Stop-Loss & Split Take-Profit Targets
     const stopLoss = avgPrice
       ? Math.round(avgPrice * 0.92)
       : act.stopLoss || Math.round(stock.supLow * 0.93);
@@ -134,7 +178,7 @@
     const checks = [];
     let sellScore = 0;
 
-    // Check 1: Mechanical Stop-Loss (O'Neil -8% or Support Breakdown)
+    // Check 1: Mechanical Stop-Loss
     let c1Status = "ok";
     let c1Detail = "";
     if (avgPrice) {
@@ -147,7 +191,7 @@
         sellScore += 15;
         c1Detail = `평단가 대비 ${fmtPct(pnlPct)} — 손절선(${fmtWon(stopLoss)}) 근접 주의`;
       } else {
-        c1Detail = `현재 수익률 ${fmtPct(pnlPct)} — 손절선(${fmtWon(stopLoss)}) 대비 여유`;
+        c1Detail = `현재 수익률 ${fmtPct(pnlPct)} — 평단가 -8% 손절선(${fmtWon(stopLoss)}) 대비 여유`;
       }
     } else {
       if (close < stock.supLow) {
@@ -164,12 +208,12 @@
     }
     checks.push({
       id: "stop",
-      title: "1. 기계적 손절선 (오닐 -8% · 지지선)",
+      title: avgPrice ? "1. 기계적 손절선 (평단가 -8%)" : "1. 1차 지지선 이탈 여부",
       status: c1Status,
       detail: c1Detail,
     });
 
-    // Check 2: Trailing Stop (Profit Protection)
+    // Check 2: Trailing Stop
     let c2Status = "ok";
     let c2Detail = "";
     if (candles && peakDropPct <= -trailPct) {
@@ -192,7 +236,7 @@
       detail: c2Detail,
     });
 
-    // Check 3: Short-term Overheat / Climax Top (RSI & MA20 Disparity)
+    // Check 3: Short-term Overheat
     let c3Status = "ok";
     let c3Detail = "";
     const rsi = stock.rsi14;
@@ -215,7 +259,7 @@
       detail: c3Detail,
     });
 
-    // Check 4: Moving Average Trend Breakdown (MA20 / MA60)
+    // Check 4: Moving Average Trend Breakdown
     let c4Status = "ok";
     let c4Detail = "";
     const dMa60 = stock.distMa60Pct;
@@ -237,7 +281,7 @@
       detail: c4Detail,
     });
 
-    // Check 5: Legendary Investor Valuation Sell Signal (Graham / Lynch / Buffett)
+    // Check 5: Legendary Investor Valuation Sell Signal
     let c5Status = "ok";
     let c5Detail = "";
     const fair = act.fairValue;
@@ -266,7 +310,7 @@
       detail: c5Detail,
     });
 
-    // Check 6: Institutional / Foreign Smart Money Distribution (with consecutive streaks)
+    // Check 6: Institutional / Foreign Smart Money Distribution
     let c6Status = "ok";
     let c6Detail = "";
     const fl = stock.flow || {};
@@ -305,12 +349,11 @@
     }
     checks.push({
       id: "flow",
-      title: "6. 외국인·기관 5일 수급 이탈",
+      title: "6. 외국인·기관 5일 수급 이탈 (전일 확정 기준)",
       status: c6Status,
       detail: c6Detail,
     });
 
-    // Extra profit target bonus when holding
     const hitT1 = avgPrice && close >= take1;
     const hitT2 = avgPrice && close >= take2;
     if (hitT2) sellScore += 22;
@@ -318,7 +361,6 @@
 
     sellScore = Math.max(0, Math.min(100, Math.round(sellScore)));
 
-    // Determine primary verdict
     let verdictKey = "hold";
     let verdictDesc = "";
 
@@ -342,7 +384,6 @@
       verdictDesc = `뚜렷한 매도 과열이나 추세 붕괴 신호가 없습니다. 손절선(${fmtWon(stopLoss)})과 1차 익절가(${fmtWon(take1)})를 기준으로 추세를 계속 지켜볼 구간입니다.`;
     }
 
-    // Tag primary scanner reasons
     const reasons = [];
     if (c3Status === "sell" || c3Status === "warn") reasons.push("단기과열");
     if (c5Status === "sell" || c5Status === "warn") reasons.push("거장고평가");
@@ -403,7 +444,6 @@
   function resolveStockInput(query) {
     const q = String(query || "").trim();
     if (!q) return null;
-    // Match "종목명 (0126Z0)" format from datalist or direct 6-char KRX code
     const upper = q.toUpperCase();
     const codeMatch = upper.match(/\(([0-9A-Z]{6})\)/) || upper.match(/^([0-9A-Z]{6})$/);
     const matchedCode = codeMatch ? codeMatch[1] : null;
@@ -447,10 +487,10 @@
       }
       $("krxStockDatalist").appendChild(dlFrag);
 
+      const sessionTag = detectMarketSession(state.meta.updatedLabel);
       $("sellMetaBadge").textContent =
-        `기준: ${state.meta.updatedLabel} · ${fmtNum(state.meta.totalStocks)}종목`;
+        `${sessionTag} ${state.meta.updatedLabel} · 전 종목 ${fmtNum(state.meta.totalStocks)}개`;
 
-      // Pre-evaluate all active stocks for the sell scanner
       state.scannerItems = state.stocks
         .filter((s) => !(s.isSpac || s.isHalted || s.isPreferred) && s.avgTv20Eok >= 5 && s.marketCapEok >= 300)
         .map((s) => evaluateSellSignals(s, null, null));
@@ -458,15 +498,13 @@
       renderHoldingsTable();
       applyScannerFilter();
 
-      // Support ?code=XXXXXX deep link, else first holding or first scanner item
+      // Open detail if deep-linked or user has saved holdings
       const urlCode = new URLSearchParams(window.location.search).get("code");
       if (urlCode && state.stockByCode.has(urlCode)) {
         const hIdx = state.holdings.findIndex((h) => h.code === urlCode);
-        selectStock(urlCode, hIdx >= 0 ? hIdx : null);
+        selectStock(urlCode, hIdx >= 0 ? hIdx : null, false);
       } else if (state.holdings.length > 0 && state.stockByCode.has(state.holdings[0].code)) {
-        selectStock(state.holdings[0].code, 0);
-      } else if (state.filteredScanner.length > 0) {
-        selectStock(state.filteredScanner[0].stock.code, null);
+        selectStock(state.holdings[0].code, 0, false);
       }
     } catch (err) {
       $("sellMetaBadge").textContent = "데이터 로드 실패";
@@ -475,7 +513,6 @@
   }
 
   function bindControls() {
-    // Demo quick load buttons
     document.querySelectorAll("[data-demo]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const [code, priceStr] = btn.dataset.demo.split(":");
@@ -488,17 +525,16 @@
           state.holdings[existingIdx] = item;
           saveHoldings();
           renderHoldingsTable();
-          selectStock(code, existingIdx);
+          selectStock(code, existingIdx, true);
         } else {
           state.holdings.unshift(item);
           saveHoldings();
           renderHoldingsTable();
-          selectStock(code, 0);
+          selectStock(code, 0, true);
         }
       });
     });
 
-    // Add holding form
     $("holdingForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const stock = resolveStockInput($("hfQuery").value);
@@ -521,19 +557,18 @@
         state.holdings[existingIdx] = entry;
         saveHoldings();
         renderHoldingsTable();
-        selectStock(stock.code, existingIdx);
+        selectStock(stock.code, existingIdx, true);
       } else {
         state.holdings.unshift(entry);
         saveHoldings();
         renderHoldingsTable();
-        selectStock(stock.code, 0);
+        selectStock(stock.code, 0, true);
       }
       $("hfQuery").value = "";
       $("hfAvgPrice").value = "";
       $("hfQty").value = "";
     });
 
-    // Holdings table click / delete
     $("holdingsBody").addEventListener("click", (e) => {
       const delBtn = e.target.closest("[data-del-idx]");
       if (delBtn) {
@@ -541,7 +576,7 @@
         const idx = Number(delBtn.dataset.delIdx);
         state.holdings.splice(idx, 1);
         saveHoldings();
-        if (state.selectedHoldingIdx === idx) state.selectedHoldingIdx = null;
+        if (state.selectedHoldingIdx === idx) clearSelectedDetail();
         renderHoldingsTable();
         return;
       }
@@ -549,7 +584,7 @@
       if (!tr) return;
       const idx = Number(tr.dataset.hidx);
       const h = state.holdings[idx];
-      if (h) selectStock(h.code, idx);
+      if (h) selectStock(h.code, idx, true);
     });
 
     // Scanner presets
@@ -557,6 +592,8 @@
       const btn = e.target.closest(".preset-btn");
       if (!btn) return;
       state.preset = btn.dataset.spreset;
+      // Always reset sort to consistent monotonic sellScore desc on preset change
+      state.colSort = { col: "sellScore", dir: "desc" };
       $("sellPresetStrip")
         .querySelectorAll(".preset-btn")
         .forEach((b) => b.classList.toggle("active", b === btn));
@@ -587,16 +624,37 @@
       }, 120);
     });
 
-    // Scanner row click
+    // Clickable scanner table header sort
+    $("sellScannerTable").querySelector("thead").addEventListener("click", (e) => {
+      if (e.target.closest(".help-tip")) return;
+      const th = e.target.closest("th.sortable[data-scol]");
+      if (!th) return;
+      const col = th.dataset.scol;
+      if (state.colSort.col === col) {
+        state.colSort.dir = state.colSort.dir === "desc" ? "asc" : "desc";
+      } else {
+        state.colSort = { col, dir: col === "name" ? "asc" : "desc" };
+      }
+      state.page = 1;
+      applyScannerFilter();
+    });
+
+    // Scanner row click + empty reset
     $("sellScannerBody").addEventListener("click", (e) => {
+      if (e.target.closest("#btnSellSearchReset")) {
+        $("sellSearchInput").value = "";
+        state.search = "";
+        state.page = 1;
+        applyScannerFilter();
+        return;
+      }
       const tr = e.target.closest("tr[data-code]");
       if (!tr) return;
       const code = tr.dataset.code;
       const hIdx = state.holdings.findIndex((h) => h.code === code);
-      selectStock(code, hIdx >= 0 ? hIdx : null);
+      selectStock(code, hIdx >= 0 ? hIdx : null, true);
     });
 
-    // Pagination
     $("btnSellPrev").addEventListener("click", () => {
       if (state.page > 1) {
         state.page -= 1;
@@ -611,7 +669,6 @@
       }
     });
 
-    // Chart controls
     $("sdChartRanges").addEventListener("click", (e) => {
       const btn = e.target.closest(".mini-btn");
       if (!btn) return;
@@ -673,7 +730,7 @@
 
         return `
           <tr data-hidx="${idx}" class="${selCls}">
-            <td>
+            <td class="sticky-col">
               <div class="stock-name-cell">
                 <div class="stock-name-top">
                   <span class="mkt-tag mkt-${stock.market}">${stock.market === "KOSPI" ? "KP" : "KQ"}</span>
@@ -706,7 +763,77 @@
     $("holdingsBody").innerHTML = rows;
   }
 
+  function updatePresetCounts() {
+    const mktItems = state.scannerItems.filter(
+      (ev) => state.market === "ALL" || ev.stock.market === state.market
+    );
+    const counts = {
+      overheat: mktItems.filter((ev) => ev.flags.overheat).length,
+      guru_overvalued: mktItems.filter((ev) => ev.flags.guruOvervalued).length,
+      trend_break: mktItems.filter((ev) => ev.flags.trendBreak).length,
+      dual_sell: mktItems.filter((ev) => ev.flags.dualSellWeak).length,
+      all_sell_risk: mktItems.length,
+    };
+    $("sellPresetStrip")
+      .querySelectorAll(".preset-btn[data-spreset]")
+      .forEach((btn) => {
+        const key = btn.dataset.spreset;
+        btn.textContent = `${PRESET_LABELS[key] || key} (${fmtNum(counts[key] ?? 0)})`;
+        btn.classList.toggle("active", !state.search && key === state.preset);
+      });
+  }
+
+  function renderHeaderSortIndicators() {
+    $("sellScannerTable")
+      .querySelectorAll("thead th.sortable")
+      .forEach((th) => {
+        const existing = th.querySelector(".sort-arrow");
+        if (existing) existing.remove();
+        const isActive = th.dataset.scol === state.colSort.col;
+        th.classList.toggle("sort-active", isActive);
+        if (isActive) {
+          const span = document.createElement("span");
+          span.className = "sort-arrow";
+          span.textContent = state.colSort.dir === "desc" ? "▼" : "▲";
+          th.appendChild(span);
+        }
+      });
+  }
+
+  function compareScannerItems(a, b) {
+    const { col, dir } = state.colSort;
+    const mul = dir === "asc" ? 1 : -1;
+    let diff = 0;
+
+    switch (col) {
+      case "name":
+        diff = a.stock.name.localeCompare(b.stock.name, "ko-KR");
+        break;
+      case "close":
+        diff = (a.stock.close || 0) - (b.stock.close || 0);
+        break;
+      case "rsi14":
+        diff = (a.stock.rsi14 ?? -1) - (b.stock.rsi14 ?? -1);
+        break;
+      case "distMa20Pct":
+        diff = (a.stock.distMa20Pct ?? -999) - (b.stock.distMa20Pct ?? -999);
+        break;
+      case "posPct":
+        diff = (a.stock.posPct ?? -1) - (b.stock.posPct ?? -1);
+        break;
+      case "sellScore":
+      default:
+        diff = a.sellScore - b.sellScore;
+        break;
+    }
+
+    if (diff !== 0) return diff * mul;
+    return (b.stock.rsi14 ?? 0) - (a.stock.rsi14 ?? 0) || b.stock.avgTv20Eok - a.stock.avgTv20Eok;
+  }
+
   function applyScannerFilter() {
+    updatePresetCounts();
+
     const q = state.search;
     const hasSearch = q.length > 0;
 
@@ -723,14 +850,24 @@
       return true;
     });
 
-    list.sort((a, b) => {
-      if (state.preset === "overheat") {
-        return (b.stock.rsi14 ?? 0) - (a.stock.rsi14 ?? 0) || b.sellScore - a.sellScore;
-      }
-      return b.sellScore - a.sellScore || b.stock.avgTv20Eok - a.stock.avgTv20Eok;
-    });
-
+    list.sort(compareScannerItems);
     state.filteredScanner = list;
+
+    if (list.length === 0 && state.selectedHoldingIdx == null && state.selectedCode != null) {
+      clearSelectedDetail();
+    }
+
+    const sortLabel = SORT_LABELS[state.colSort.col] || "매도점수";
+    const dirLabel = state.colSort.dir === "desc" ? "높은순 ▼" : "낮은순 ▲";
+    const scopeLabel = hasSearch
+      ? `검색어 "${escapeHtml(state.search)}"`
+      : PRESET_LABELS[state.preset] || state.preset;
+    $("sellStatusBar").innerHTML = `
+      <span>현재 표시: <b>${scopeLabel}</b> (${fmtNum(list.length)}종목)</span>
+      <span>정렬 기준: <b>${sortLabel} ${dirLabel}</b> (열 제목 클릭으로 변경)</span>
+    `;
+
+    renderHeaderSortIndicators();
     renderScannerTable();
   }
 
@@ -743,14 +880,19 @@
 
     $("sellPageInfo").textContent =
       total === 0
-        ? "해당 조건의 매도 시그널 종목이 없습니다"
+        ? "해당 조건의 종목이 없습니다"
         : `총 ${fmtNum(total)}종목 중 ${start + 1}–${Math.min(start + PAGE_SIZE, total)} 표시 (${state.page}/${totalPages} 페이지)`;
     $("btnSellPrev").disabled = state.page <= 1;
     $("btnSellNext").disabled = state.page >= totalPages;
 
     if (!slice.length) {
-      $("sellScannerBody").innerHTML =
-        `<tr><td colspan="7" class="empty-cell">조건에 해당하는 종목이 없습니다.</td></tr>`;
+      $("sellScannerBody").innerHTML = `
+        <tr>
+          <td colspan="7" class="empty-cell">
+            <div>조건에 해당하는 종목이 없습니다.</div>
+            ${state.search ? `<button type="button" id="btnSellSearchReset" class="bt-run-btn" style="margin-top:8px;">검색 초기화</button>` : ""}
+          </td>
+        </tr>`;
       return;
     }
 
@@ -765,7 +907,7 @@
 
         return `
           <tr data-code="${s.code}" class="${selCls}">
-            <td>
+            <td class="sticky-col">
               <div class="stock-name-cell">
                 <div class="stock-name-top">
                   <span class="mkt-tag mkt-${s.market}">${s.market === "KOSPI" ? "KP" : "KQ"}</span>
@@ -800,9 +942,13 @@
     return state.shardCache.get(stock.shard)[stock.code] || [];
   }
 
-  async function selectStock(code, holdingIdx = null) {
+  async function selectStock(code, holdingIdx = null, userInitiated = false) {
     const stock = state.stockByCode.get(code);
     if (!stock) return;
+
+    // Immediately destroy previous chart before awaiting new shard load
+    destroyChart();
+
     state.selectedCode = code;
     state.selectedHoldingIdx = holdingIdx;
 
@@ -813,8 +959,11 @@
     $("sellDetailContent").classList.remove("hidden");
 
     const holding = holdingIdx != null ? state.holdings[holdingIdx] : null;
-    // Initial render before shard finishes loading
     renderInspectorDetails(evaluateSellSignals(stock, holding, null));
+
+    if (userInitiated && window.innerWidth <= 1280) {
+      $("sellDetailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
     $("sdChartLoading").classList.remove("hidden");
     try {
@@ -823,12 +972,15 @@
       activeCandles = candles;
       const ev = evaluateSellSignals(stock, holding, candles);
       renderInspectorDetails(ev);
-      renderHoldingsTable(); // refresh exact peak-based trailing stop
+      renderHoldingsTable();
       renderSellChart(ev, candles);
     } catch (err) {
+      if (state.selectedCode !== code) return;
       $("sdChartContainer").innerHTML = `<div class="chart-loading">차트 로드 실패 (${escapeHtml(err.message)})</div>`;
     } finally {
-      $("sdChartLoading").classList.add("hidden");
+      if (state.selectedCode === code) {
+        $("sdChartLoading").classList.add("hidden");
+      }
     }
   }
 
@@ -863,7 +1015,7 @@
 
     $("sdAvgBadge").textContent = ev.avgPrice
       ? `내 평단가 ${fmtWon(ev.avgPrice)} (${fmtPct(ev.pnlPct)})`
-      : "평단가 미입력 (위에서 추가 가능)";
+      : "평단가 미입력 (위에서 보유종목 추가 가능)";
 
     const t1Pct = ((ev.take1 - s.close) / Math.max(1, s.close)) * 100;
     const t2Pct = ((ev.take2 - s.close) / Math.max(1, s.close)) * 100;
@@ -878,8 +1030,17 @@
       s.close >= ev.take2 ? "2차 목표가 도달 (전량/추가 익절)" : `현재가 대비 ${fmtPct(t2Pct)}`;
     $("sdTrail").textContent = fmtWon(ev.trailingStop);
     $("sdTrailSub").textContent = `${ev.peakBasis} ${fmtNum(ev.peakPrice)}원 대비 -${ev.trailPct}% (${fmtPct(trPct)})`;
+
     $("sdStop").textContent = fmtWon(ev.stopLoss);
-    $("sdStopSub").textContent = `현재가 대비 ${fmtPct(slPct)}`;
+    if (ev.avgPrice) {
+      $("sdStopLabel").textContent = "기계적 손절선 (평단가 -8% 기준)";
+      $("sdStopSub").textContent = `평단가 대비 -8.0% · 현재가 대비 ${fmtPct(slPct)}`;
+    } else {
+      const supBase = s.action?.buyLow ?? s.supLow;
+      const slVsSup = supBase > 0 ? ((ev.stopLoss - supBase) / supBase) * 100 : -7.0;
+      $("sdStopLabel").textContent = "기계적 손절선 (지지하단 -7% 기준)";
+      $("sdStopSub").textContent = `지지하단 대비 ${slVsSup.toFixed(1)}% · 현재가 대비 ${fmtPct(slPct)}`;
+    }
 
     const trigCount = ev.checks.filter((c) => c.status === "sell").length;
     const warnCount = ev.checks.filter((c) => c.status === "warn").length;
