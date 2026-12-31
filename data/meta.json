@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-31T00:08:06+09:00",
-  "updatedLabel": "2026-12-31 00:08 KST",
+  "updatedAt": "2027-01-01T00:19:33+09:00",
+  "updatedLabel": "2027-01-01 00:19 KST",
   "totalStocks": 2760,
   "kospiCount": 936,
   "kosdaqCount": 1824,
@@ -20,7 +20,7 @@
   },
   "guruCounts": {
     "graham": 333,
-    "lynch": 220,
+    "lynch": 219,
     "buffett": 69,
     "oneil": 304,
     "strong_buy": 279,
@@ -33,5 +33,5 @@
     "dual3d": 69,
     "streak5d": 247
   },
-  "elapsedSec": 188.3
+  "elapsedSec": 158.3
 }
