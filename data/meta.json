@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2027-01-01T00:19:33+09:00",
-  "updatedLabel": "2027-01-01 00:19 KST",
+  "updatedAt": "2027-01-02T00:51:57+09:00",
+  "updatedLabel": "2027-01-02 00:51 KST",
   "totalStocks": 2760,
   "kospiCount": 936,
   "kosdaqCount": 1824,
@@ -33,5 +33,5 @@
     "dual3d": 69,
     "streak5d": 247
   },
-  "elapsedSec": 158.3
+  "elapsedSec": 184.9
 }
